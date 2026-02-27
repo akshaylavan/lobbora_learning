@@ -38,7 +38,7 @@ const EnrollmentSchema = new mongoose.Schema({
     },
     enrollmentStatus: {
         type: String,
-        enum: ['active', 'completed', 'paused'],
+        enum: ['active', 'completed', 'paused', 'quiz-pending'],
         default: 'active'
     },
     enrolledAt: {
@@ -55,6 +55,20 @@ const EnrollmentSchema = new mongoose.Schema({
     completedLessons: { type: Number, default: 0 }, // Total count of lessons done across all modules
     progressPercentage: { type: Number, default: 0 }, // 0-100
 
+    // Final Quiz Data
+    finalQuiz: {
+        generatedDate: Date,
+        questions: [{
+            question: String,
+            options: [String],
+            correctAnswer: String,
+            userAnswer: String
+        }],
+        score: { type: Number, default: 0 },
+        passed: { type: Boolean, default: false },
+        submitted: { type: Boolean, default: false }
+    },
+
     // Detailed Progress per Module
     moduleProgress: [ModuleProgressSchema]
 });
@@ -62,7 +76,10 @@ const EnrollmentSchema = new mongoose.Schema({
 const UserSchema = new mongoose.Schema({
     // Identity
     username: { type: String, required: true, unique: true, trim: true },
-    password: { type: String, required: true },
+    password: { type: String }, // Password is optional for Google Auth users
+    googleId: { type: String, unique: true, sparse: true }, // For Google OAuth
+    googleAccessToken: { type: String }, // Store access token for Google API calls
+    googleRefreshToken: { type: String }, // Store refresh token for offline access
     role: { type: String, enum: ['admin', 'student'], default: 'student' },
     name: { type: String, default: 'New User' },
     email: { type: String, default: '' },

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const passport = require('passport');
 
 // @route   POST /api/auth/signup
 // @desc    Register a new user
@@ -89,6 +90,64 @@ router.post('/login', async (req, res) => {
         console.error(err.message);
         res.status(500).send('Server Error');
     }
+});
+
+// @route   GET /api/auth/google
+// @desc    Redirect to Google OAuth
+// @access  Public
+router.get('/google', passport.authenticate('google', {
+    scope: ['profile', 'email'], // Basic login only to avoid corporate policy blockers
+    accessType: 'offline',
+    prompt: 'consent'
+}));
+
+// @route   GET /api/auth/google/authorize-calendar
+// @desc    Request specifically for Calendar access (step-up auth)
+// @access  Public (or Private if we want to force login first, but passport handles it)
+router.get('/google/authorize-calendar', passport.authenticate('google', {
+    scope: ['profile', 'email', 'https://www.googleapis.com/auth/calendar'],
+    accessType: 'offline', // Requests a refresh token
+    prompt: 'consent' // Forces consent screen to ensure we get refresh token
+}));
+
+// @route   GET /api/auth/google/callback
+// @desc    Handle Google OAuth callback
+// @access  Public
+router.get('/google/callback',
+    passport.authenticate('google', { failureRedirect: '/login' }),
+    (req, res) => {
+        // Successful authentication, redirect to frontend dashboard/home
+        res.redirect('http://localhost:5173/?login=success');
+    }
+);
+
+// @route   GET /api/auth/me
+// @desc    Get current user
+// @access  Private
+router.get('/me', (req, res) => {
+    if (req.isAuthenticated() || req.user) {
+        res.json({
+            success: true,
+            user: {
+                username: req.user.username,
+                role: req.user.role,
+                name: req.user.name,
+                name: req.user.name,
+                avatar: req.user.profile ? req.user.profile.avatar : '',
+                isGoogleLinked: !!req.user.googleId
+            }
+        });
+    } else {
+        res.status(401).json({ success: false, message: 'Not authenticated' });
+    }
+});
+
+// @route   GET /api/auth/logout
+router.get('/logout', (req, res, next) => {
+    req.logout((err) => {
+        if (err) { return next(err); }
+        res.json({ success: true, message: 'Logged out successfully' });
+    });
 });
 
 module.exports = router;

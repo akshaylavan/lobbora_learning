@@ -11,11 +11,16 @@ export default function GoogleCalendarWidget() {
     const [syncStatus, setSyncStatus] = useState(null);
     const [personalEvents, setPersonalEvents] = useState([]);
     const [showAddModal, setShowAddModal] = useState(false);
-    const [newPersonalEvent, setNewPersonalEvent] = useState({ title: '', date: '', time: '' });
+    const [googleEvents, setGoogleEvents] = useState([]);
+    const [fetchingGoogle, setFetchingGoogle] = useState(false);
+    const [lastSyncTime, setLastSyncTime] = useState(null);
 
     // 'app' | 'google'
-    const [activeTab, setActiveTab] = useState('google');
+    const [activeTab, setActiveTab] = useState('app'); // Default to Planner since we merge everything now
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [newPersonalEvent, setNewPersonalEvent] = useState({ title: '', date: '', time: '' });
+
+    const [isConnected, setIsConnected] = useState(false);
 
     // Load personal events from local storage
     useEffect(() => {
@@ -39,11 +44,48 @@ export default function GoogleCalendarWidget() {
 
     useEffect(() => {
         if (user) {
+            checkCalendarStatus();
             fetchUpcomingEvents();
         } else {
             setLoading(false);
         }
     }, [user]);
+
+    const checkCalendarStatus = async () => {
+        try {
+            const res = await fetch('http://localhost:5000/api/events/google/check-status', {
+                credentials: 'include'
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setIsConnected(data.connected);
+                if (data.connected) fetchGoogleEvents(); // Only fetch if connected
+            }
+        } catch (err) {
+            console.error("Failed to check status", err);
+            setIsConnected(false); // Default to false on error
+        }
+    };
+
+    const fetchGoogleEvents = async () => {
+        setFetchingGoogle(true);
+        try {
+            const res = await fetch('http://localhost:5000/api/events/google/list', {
+                credentials: 'include'
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setGoogleEvents(data);
+                setLastSyncTime(new Date());
+            } else {
+                console.log("Not connected to Google Calendar or token expired");
+            }
+        } catch (err) {
+            console.error('Failed to fetch google events:', err);
+        } finally {
+            setFetchingGoogle(false);
+        }
+    };
 
     const fetchUpcomingEvents = async () => {
         try {
@@ -105,18 +147,68 @@ export default function GoogleCalendarWidget() {
 
         try {
             const allEvents = [...upcomingEvents, ...personalEvents];
-            const syncPromises = allEvents.map(async (event) => {
-                return generateGoogleCalendarUrl(event);
-            });
 
-            const calendarLinks = await Promise.all(syncPromises);
+            // If user is linked, use API
+            if (isConnected) {
+                let successCount = 0;
+                let skippedCount = 0;
 
-            if (calendarLinks.length > 0) {
-                // Open first event to trigger browser behavior, but warn user
-                window.open(calendarLinks[0], '_blank');
-                setSyncStatus(`✓ Opened Google Calendar. Please save each event.`);
+                // Identify duplicates: Check if event title + date exists in googleEvents
+                const newEventsToSync = allEvents.filter(localEvent => {
+                    const localDateStr = new Date(localEvent.date).toDateString();
+
+                    const exists = googleEvents.some(gEvent => {
+                        const gDateStr = new Date(gEvent.date).toDateString();
+                        return gEvent.title === localEvent.title && gDateStr === localDateStr;
+                    });
+
+                    if (exists) {
+                        skippedCount++;
+                        return false;
+                    }
+                    return true;
+                });
+
+                if (newEventsToSync.length === 0) {
+                    setSyncStatus(`✓ All events already synced (${skippedCount} skipped)`);
+                } else {
+                    for (const event of newEventsToSync) {
+                        try {
+                            const eventDate = new Date(event.date);
+                            const [hours, minutes] = event.time.split(':');
+                            eventDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+                            const endDate = new Date(eventDate);
+                            endDate.setHours(endDate.getHours() + 2);
+
+                            await fetch('http://localhost:5000/api/events/google/add', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'credentials': 'include' },
+                                body: JSON.stringify({
+                                    title: event.title,
+                                    description: event.description || 'Synced from App',
+                                    location: event.location || 'App Event',
+                                    startTime: eventDate.toISOString(),
+                                    endTime: endDate.toISOString()
+                                })
+                            });
+                            successCount++;
+                        } catch (e) {
+                            console.error("Failed to sync one event", e);
+                        }
+                    }
+                    // Re-fetch google events to update the list immediately
+                    fetchGoogleEvents();
+                    setSyncStatus(`✓ Synced ${successCount} new events (${skippedCount} skipped)`);
+                }
             } else {
-                setSyncStatus('No upcoming events to sync');
+                // Fallback to opening intents (just one as example, can't open multiple tabs)
+                const calendarLinks = allEvents.map(event => generateGoogleCalendarUrl(event));
+                if (calendarLinks.length > 0) {
+                    window.open(calendarLinks[0], '_blank');
+                    setSyncStatus(`✓ Opened Google Calendar. Please save events manually.`);
+                } else {
+                    setSyncStatus('No upcoming events to sync');
+                }
             }
 
             setTimeout(() => setSyncStatus(null), 5000);
@@ -186,7 +278,7 @@ export default function GoogleCalendarWidget() {
         // Days
         for (let i = 1; i <= daysInMonth; i++) {
             const currentDayDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), i);
-            const daysEvents = [...upcomingEvents, ...personalEvents].filter(e => {
+            const daysEvents = [...upcomingEvents, ...personalEvents, ...googleEvents].filter(e => {
                 const eDate = new Date(e.date);
                 return eDate.getDate() === i && eDate.getMonth() === currentDate.getMonth() && eDate.getFullYear() === currentDate.getFullYear();
             });
@@ -200,7 +292,7 @@ export default function GoogleCalendarWidget() {
                     {daysEvents.length > 0 && (
                         <div className="flex gap-0.5 mt-1">
                             {daysEvents.slice(0, 3).map((e, idx) => (
-                                <div key={idx} className={`w-1 h-1 rounded-full ${e.isPersonal ? 'bg-green-500' : (isToday ? 'bg-white' : 'bg-primary')}`}></div>
+                                <div key={idx} className={`w-1 h-1 rounded-full ${e.isPersonal ? 'bg-green-500' : (e.source === 'google' ? 'bg-blue-500' : (isToday ? 'bg-white' : 'bg-primary'))}`}></div>
                             ))}
                         </div>
                     )}
@@ -248,33 +340,68 @@ export default function GoogleCalendarWidget() {
                 </div>
             </div>
 
-            {/* TAB CONTENT: Google Calendar Embed */}
+            {/* TAB CONTENT: Google Calendar List */}
             {activeTab === 'google' && (
-                <div className="flex flex-col gap-3">
-                    <p className="text-xs text-slate-500 dark:text-slate-400 px-1">
-                        Showing events for: <span className="font-medium text-slate-700 dark:text-slate-200">{user.email || 'No email set'}</span>
-                    </p>
-                    {user.email ? (
-                        <div className="h-[300px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 relative bg-white">
-                            <iframe
-                                src={`https://calendar.google.com/calendar/embed?height=300&wkst=1&bgcolor=%23ffffff&ctz=Asia%2FKolkata&src=${encodeURIComponent(user.email)}&src=en.indian%23holiday%40group.v.calendar.google.com&color=%23039BE5&color=%230B8043&showTitle=0&showNav=1&showDate=1&showPrint=0&showTabs=0&showCalendars=0&mode=AGENDA`}
-                                style={{ borderWidth: 0 }}
-                                width="100%"
-                                height="100%"
-                                frameBorder="0"
-                                scrolling="yes"
-                                className="dark:invert dark:hue-rotate-180 absolute inset-0 w-full h-full"
-                            ></iframe>
-                        </div>
-                    ) : (
-                        <div className="h-[300px] flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
-                            <span className="material-icons text-4xl text-slate-300 mb-2">mark_email_read</span>
-                            <p className="text-sm text-slate-500">Please update your profile with a valid Gmail address to see your calendar here.</p>
-                            <button onClick={() => navigate('/profile')} className="mt-4 text-xs text-primary hover:underline">Go to Profile</button>
+                <div className="flex flex-col gap-3 min-h-[300px]">
+                    <div className="flex justify-between items-center mb-2 px-1">
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Status: <span className={`font-medium ${isConnected ? 'text-green-600' : 'text-slate-400'}`}>{isConnected ? 'Connected' : 'Not Linked'}</span>
+                        </p>
+                        <button
+                            onClick={fetchGoogleEvents}
+                            disabled={fetchingGoogle}
+                            className={`p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-primary transition-all ${fetchingGoogle ? 'animate-spin' : ''}`}
+                            title="Refresh Google Events"
+                        >
+                            <span className="material-icons text-sm">refresh</span>
+                        </button>
+                    </div>
+
+                    {isConnected && googleEvents.length > 0 && (
+                        <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+                            {googleEvents.map((event) => (
+                                <div
+                                    key={event._id}
+                                    className="flex items-center gap-3 p-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl shadow-sm hover:shadow-md transition-all"
+                                >
+                                    <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 flex flex-col items-center justify-center">
+                                        <span className="text-[10px] font-bold uppercase">{new Date(event.date).toLocaleDateString(undefined, { month: 'short' })}</span>
+                                        <span className="text-sm font-bold">{new Date(event.date).getDate()}</span>
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <h5 className="text-xs font-bold text-slate-900 dark:text-white truncate">{event.title}</h5>
+                                        <p className="text-[10px] text-slate-500 truncate">{event.time} • Google Calendar</p>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     )}
-                    <div className="text-[10px] text-slate-400 text-center">
-                        * Events shown are fetched directly from your Google Account.
+
+                    {(!isConnected || (googleEvents.length === 0)) && (
+                        <div className="flex flex-col items-center justify-center flex-grow p-8 text-center bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
+                            {fetchingGoogle ? (
+                                <div className="text-sm text-slate-500">Fetching events...</div>
+                            ) : isConnected ? (
+                                <>
+                                    <span className="material-icons text-3xl text-slate-300 mb-2">event_available</span>
+                                    <p className="text-xs text-slate-500 mb-4">No upcoming events found.</p>
+                                    <button onClick={fetchGoogleEvents} className="text-xs text-primary hover:underline">Refresh</button>
+                                </>
+                            ) : (
+                                <>
+                                    <span className="material-icons text-3xl text-slate-300 mb-2">link_off</span>
+                                    <p className="text-xs text-slate-500 mb-4">Link your Google Account to sync calendar.</p>
+                                    <a href="http://localhost:5000/api/auth/google/authorize-calendar" className="text-xs bg-white border border-slate-300 px-3 py-1.5 rounded-lg shadow-sm hover:bg-slate-50 transition-colors flex items-center gap-2">
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg" className="w-4 h-4" />
+                                        Connect Google
+                                    </a>
+                                </>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="text-[10px] text-slate-400 text-center mt-auto pt-2">
+                        {lastSyncTime ? `Last synced: ${lastSyncTime.toLocaleTimeString()}` : 'Not synced yet'}
                     </div>
                 </div>
             )}
@@ -282,6 +409,23 @@ export default function GoogleCalendarWidget() {
             {/* TAB CONTENT: App Planner (Custom Grid) */}
             {activeTab === 'app' && (
                 <div className="animate-in fade-in duration-300">
+
+                    {/* Connect Banner if not linked */}
+                    {!isConnected && (
+                        <div className="mb-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-between border border-blue-100 dark:border-blue-800">
+                            <div className="flex items-center gap-2">
+                                <span className="material-icons text-blue-500 text-sm">link</span>
+                                <span className="text-xs text-blue-700 dark:text-blue-300 font-medium">Sync with Google Calendar?</span>
+                            </div>
+                            <a
+                                href="http://localhost:5000/api/auth/google/authorize-calendar"
+                                className="text-[10px] bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400 px-2 py-1 rounded shadow-sm hover:bg-blue-50 transition-colors font-bold uppercase tracking-wide"
+                            >
+                                Connect
+                            </a>
+                        </div>
+                    )}
+
                     {/* Controls */}
                     <div className="flex items-center justify-between mb-4 px-2">
                         <button onClick={prevMonth} className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full">
@@ -328,16 +472,16 @@ export default function GoogleCalendarWidget() {
 
                     {/* Events List */}
                     <div className="space-y-2 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
-                        {[...upcomingEvents, ...personalEvents]
+                        {[...upcomingEvents, ...personalEvents, ...googleEvents]
                             .sort((a, b) => new Date(a.date) - new Date(b.date))
                             .slice(0, 10)
                             .map((event, idx) => (
                                 <div
                                     key={event._id || event.id || idx}
                                     onClick={() => !event.isPersonal && navigate(`/events/${event._id}`)}
-                                    className={`flex items-center gap-3 p-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg cursor-pointer transition-colors border border-transparent hover:border-slate-100 dark:hover:border-slate-700 ${event.isPersonal ? 'bg-green-50/50 dark:bg-green-900/10' : ''}`}
+                                    className={`flex items-center gap-3 p-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg cursor-pointer transition-colors border border-transparent hover:border-slate-100 dark:hover:border-slate-700 ${event.isPersonal ? 'bg-green-50/50 dark:bg-green-900/10' : (event.source === 'google' ? 'bg-blue-50/50 dark:bg-blue-900/10' : '')}`}
                                 >
-                                    <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex flex-col items-center justify-center ${event.isPersonal ? 'bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'}`}>
+                                    <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex flex-col items-center justify-center ${event.isPersonal ? 'bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400' : (event.source === 'google' ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400')}`}>
                                         <span className="text-[10px] font-bold">{new Date(event.date).getDate()}</span>
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -346,7 +490,27 @@ export default function GoogleCalendarWidget() {
                                     </div>
                                     <div className="flex items-center gap-1">
                                         <button
-                                            onClick={(e) => { e.stopPropagation(); window.open(generateGoogleCalendarUrl(event), '_blank'); }}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                const openWebIntent = () => {
+                                                    const url = generateGoogleCalendarUrl(event);
+                                                    window.open(url, '_blank');
+                                                };
+
+                                                if (user?.isGoogleLinked) {
+                                                    // Quick add via API (simplified inline logic or could call a function)
+                                                    // For now, let's keep the button behavior simple: Open the intent for single event add
+                                                    // BUT the user asked for "Add to Calendar" feature. If linked, we should prefer API?
+                                                    // Actually, for single list item add, the user might want to edit it in Google Calendar before saving.
+                                                    // So Web Intent is actually better for "Add to Calendar" from a list unless it's a "Sync All".
+                                                    // Let's stick to Web Intent for this small button, or use the sync function?
+                                                    // The "Sync Local Events to Google" main button does the bulk API sync.
+                                                    // This small button is likely "Add this specific event".
+                                                    openWebIntent();
+                                                } else {
+                                                    openWebIntent();
+                                                }
+                                            }}
                                             className="text-slate-300 hover:text-blue-500 p-1 transition-colors"
                                             title="Add to Google Calendar"
                                         >

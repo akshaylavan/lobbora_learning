@@ -12,11 +12,11 @@ export default function LearningPathDashboard() {
     const [userProgress, setUserProgress] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [dailyQuiz, setDailyQuiz] = useState(null);
-    const [quizSubmitted, setQuizSubmitted] = useState(false);
-    const [selectedOption, setSelectedOption] = useState(null);
-    const [quizMessage, setQuizMessage] = useState(null);
-    const [quizLoading, setQuizLoading] = useState(true);
+    const [pathQuiz, setPathQuiz] = useState(null);
+    const [quizAnswers, setQuizAnswers] = useState({});
+    const [quizResult, setQuizResult] = useState(null);
+    const [enrollmentDocId, setEnrollmentDocId] = useState(null);
+    const [enrollmentStatus, setEnrollmentStatus] = useState('active');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -27,7 +27,7 @@ export default function LearningPathDashboard() {
                 const packData = await packRes.json();
                 setPack(packData);
 
-                // 2. Fetch User Progress & Quiz
+                // 2. Fetch User Progress
                 if (user?.username) {
                     const userRes = await fetch(`http://localhost:5000/api/user?username=${user.username}`);
                     if (userRes.ok) {
@@ -36,17 +36,22 @@ export default function LearningPathDashboard() {
                             const enrollment = userData.enrollments.find(e => e.activeTrack?.toString() === pathId || e.pack === pathId);
                             if (enrollment) {
                                 setUserProgress(enrollment.moduleProgress);
+                                setEnrollmentDocId(enrollment._id);
+                                setEnrollmentStatus(enrollment.enrollmentStatus);
+
+                                // Fetch Path Quiz if eligible
+                                if (enrollment.enrollmentStatus === 'quiz-pending' || enrollment.enrollmentStatus === 'completed') {
+                                    const pqRes = await fetch(`http://localhost:5000/api/path-quiz/${enrollment._id}?username=${user.username}`);
+                                    if (pqRes.ok) {
+                                        const pqData = await pqRes.json();
+                                        setPathQuiz(pqData);
+                                        if (pqData.submitted) {
+                                            setQuizResult({ score: pqData.score, passed: pqData.passed });
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
-
-                    // Fetch Quiz
-                    const quizRes = await fetch(`http://localhost:5000/api/daily-quiz?username=${user.username}`);
-                    if (quizRes.ok) {
-                        const qData = await quizRes.json();
-                        setStreakData(qData.streak);
-                        setDailyQuiz(qData.quiz);
-                        if (qData.quiz.solved) setQuizSubmitted(true);
                     }
                     setQuizLoading(false);
                 }
@@ -65,24 +70,29 @@ export default function LearningPathDashboard() {
         }
     }, [pathId, user]);
 
-    const handleQuizSubmit = async () => {
-        if (!selectedOption) return;
+    const handlePathQuizSubmit = async () => {
+        if (!pathQuiz || Object.keys(quizAnswers).length < pathQuiz.questions.length) {
+            alert("Please answer all questions before submitting.");
+            return;
+        }
+
+        // Convert to array of answers based on question index
+        const answersArray = pathQuiz.questions.map((_, idx) => quizAnswers[idx]);
+
         try {
-            const res = await fetch('http://localhost:5000/api/daily-quiz/submit', {
+            const res = await fetch(`http://localhost:5000/api/path-quiz/${enrollmentDocId}/submit?username=${user.username}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: user.username, answer: selectedOption })
+                body: JSON.stringify({ answers: answersArray })
             });
             const data = await res.json();
-
-            if (data.correct) {
-                setStreakData(data.streak);
-                setQuizSubmitted(true);
-                setQuizMessage("Correct! Streak updated.");
-            } else {
-                setQuizMessage("Incorrect, try again!");
-            }
-        } catch (e) { console.error(e); }
+            setQuizResult({ score: data.score, passed: data.passed, message: data.message });
+            setPathQuiz(data.quiz);
+            setEnrollmentStatus('completed');
+        } catch (e) {
+            console.error(e);
+            alert("Failed to submit quiz");
+        }
     };
 
     // ... (getStatusBadge remains same) ...
@@ -174,92 +184,63 @@ export default function LearningPathDashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                 <div className="lg:col-span-8 space-y-10">
-                    {/* DAILY QUIZ SECTION */}
-                    {dailyQuiz && (
+                    {/* PATH QUIZ SECTION */}
+                    {pathQuiz && (
                         <section className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-[2rem] p-8 md:p-10 shadow-xl text-white relative overflow-hidden">
-                            <div className="absolute top-0 right-0 p-8 opacity-10">
-                                <span className="material-symbols-outlined text-[120px]">psychology</span>
-                            </div>
-
-                            <div className="relative z-10 flex flex-col md:flex-row gap-10 items-start">
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
-                                            <span className="material-symbols-outlined text-yellow-300">local_fire_department</span>
-                                        </div>
-                                        <h3 className="text-sm font-bold uppercase tracking-widest text-indigo-100">Daily Streak Challenge</h3>
+                            <div className="relative z-10">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+                                        <span className="material-symbols-outlined text-yellow-300">school</span>
                                     </div>
+                                    <h3 className="text-sm font-bold uppercase tracking-widest text-indigo-100">Path Completion Verification</h3>
+                                </div>
+                                <h2 className="text-3xl font-bold mb-4">Final Path Quiz</h2>
+                                <p className="mb-6 opacity-80">Answer all questions to complete this track and claim your XP.</p>
 
-                                    <h2 className="text-3xl font-bold mb-2">
-                                        {quizSubmitted ? "Target Achieved!" : "Keep your streak alive!"}
-                                    </h2>
-                                    <p className="text-indigo-100 mb-6 max-w-lg">
-                                        {quizSubmitted
-                                            ? "Great job! You've completed your daily knowledge check. Come back tomorrow to grow your streak."
-                                            : `Answer this question about "${dailyQuiz.topic}" to maintain your learning momentum.`
-                                        }
-                                    </p>
-
-                                    {!quizSubmitted ? (
-                                        <div className="bg-white/10 rounded-xl p-6 backdrop-blur-md border border-white/10">
-                                            <p className="text-lg font-medium mb-4">{dailyQuiz.question}</p>
-                                            <div className="space-y-3">
-                                                {dailyQuiz.options.map((opt, idx) => (
-                                                    <button
-                                                        key={idx}
-                                                        onClick={() => {
-                                                            setSelectedOption(opt);
-                                                            setQuizMessage(null);
-                                                        }}
-                                                        className={`w-full text-left px-4 py-3 rounded-lg transition-all flex items-center gap-3
-                                                        ${selectedOption === opt
-                                                                ? 'bg-white text-indigo-900 font-semibold shadow-lg'
-                                                                : 'bg-indigo-900/30 hover:bg-indigo-800/50 text-indigo-100'
-                                                            }`}
-                                                    >
-                                                        <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center
-                                                        ${selectedOption === opt ? 'border-indigo-600' : 'border-indigo-300/50'}
-                                                    `}>
-                                                            {selectedOption === opt && <div className="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>}
-                                                        </div>
-                                                        {opt}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            {quizMessage && (
-                                                <div className={`mt-4 text-sm font-bold ${quizMessage.includes("Correct") ? "text-green-300" : "text-red-300"}`}>
-                                                    {quizMessage}
-                                                </div>
-                                            )}
-                                            <button
-                                                onClick={handleQuizSubmit}
-                                                disabled={!selectedOption}
-                                                className="mt-6 w-full py-3 bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-lg shadow-lg flex items-center justify-center gap-2 transition-colors"
-                                            >
-                                                Submit Answer <span className="material-symbols-outlined">send</span>
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <div className="inline-flex items-center gap-2 bg-green-500/20 text-green-300 px-4 py-2 rounded-lg border border-green-500/30">
+                                {quizResult ? (
+                                    <div className="bg-white/10 rounded-xl p-6 backdrop-blur-md border border-white/10">
+                                        <h3 className="text-2xl font-bold mb-2">Score: {quizResult.score}%</h3>
+                                        <p className="text-lg opacity-90">{quizResult.message}</p>
+                                        <div className="mt-4 inline-flex items-center gap-2 bg-green-500/20 text-green-300 px-4 py-2 rounded-lg border border-green-500/30">
                                             <span className="material-symbols-outlined">check_circle</span>
-                                            <span>Daily Goal Complete</span>
+                                            <span>Path Verified & Completed</span>
                                         </div>
-                                    )}
-                                </div>
-
-                                {/* STREAK DISPLAY */}
-                                <div className="flex flex-col items-center justify-center bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/10 min-w-[150px]">
-                                    <span className="text-indigo-200 text-xs font-bold uppercase tracking-widest mb-2">Current Streak</span>
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-6xl font-extrabold text-white leading-none">
-                                            {streakData?.current || 0}
-                                        </span>
-                                        <span className="text-xl text-indigo-300 font-medium">
-                                            / <span className="text-sm">{streakData?.max || 0}</span>
-                                        </span>
                                     </div>
-                                    <span className="text-sm text-indigo-200 mt-2">Days</span>
-                                </div>
+                                ) : (
+                                    <div className="space-y-6 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+                                        {pathQuiz.questions.map((q, qIdx) => (
+                                            <div key={qIdx} className="bg-white/10 rounded-xl p-6 backdrop-blur-md border border-white/10">
+                                                <p className="text-lg font-medium mb-4">{qIdx + 1}. {q.question}</p>
+                                                <div className="space-y-3">
+                                                    {q.options.map((opt, oIdx) => (
+                                                        <button
+                                                            key={oIdx}
+                                                            onClick={() => setQuizAnswers(prev => ({ ...prev, [qIdx]: opt }))}
+                                                            className={`w-full text-left px-4 py-3 rounded-lg transition-all flex items-center gap-3
+                                                            ${quizAnswers[qIdx] === opt
+                                                                    ? 'bg-white text-indigo-900 font-semibold shadow-lg'
+                                                                    : 'bg-indigo-900/30 hover:bg-indigo-800/50 text-indigo-100'
+                                                                }`}
+                                                        >
+                                                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0
+                                                                ${quizAnswers[qIdx] === opt ? 'border-indigo-600' : 'border-indigo-300/50'}
+                                                            `}>
+                                                                {quizAnswers[qIdx] === opt && <div className="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>}
+                                                            </div>
+                                                            {opt}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                        <button
+                                            onClick={handlePathQuizSubmit}
+                                            className="mt-6 w-full py-4 bg-green-500 hover:bg-green-400 text-white font-bold text-lg rounded-xl shadow-lg flex items-center justify-center gap-2"
+                                        >
+                                            Submit Quiz & Complete Path <span className="material-symbols-outlined">send</span>
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </section>
                     )}

@@ -17,58 +17,7 @@ export default function VideoLessonScreen() {
     const playerRef = useRef(null);
     const apiLoadedRef = useRef(false);
 
-    // Quiz State
-    const [streakData, setStreakData] = useState({ current: 0, max: 0 });
-    const [dailyQuiz, setDailyQuiz] = useState(null);
-    const [quizSubmitted, setQuizSubmitted] = useState(false);
-    const [selectedOption, setSelectedOption] = useState(null);
-    const [quizMessage, setQuizMessage] = useState(null);
 
-    useEffect(() => {
-        const fetchQuiz = async () => {
-            if (!user?.username) return;
-            try {
-                const quizRes = await fetch(`http://localhost:5000/api/daily-quiz?username=${user.username}`);
-                if (quizRes.ok) {
-                    const qData = await quizRes.json();
-
-                    // Safe streak handling
-                    let safeStreak = { current: 0, max: 0 };
-                    if (qData.streak) {
-                        if (typeof qData.streak === 'object') safeStreak = qData.streak;
-                        else if (typeof qData.streak === 'number') safeStreak = { current: qData.streak, max: qData.streak };
-                    }
-
-                    setStreakData(safeStreak);
-                    setDailyQuiz(qData.quiz);
-                    if (qData.quiz.solved) setQuizSubmitted(true);
-                }
-            } catch (e) {
-                console.error("Quiz fetch error", e);
-            }
-        };
-        fetchQuiz();
-    }, [user?.username]);
-
-    const handleQuizSubmit = async () => {
-        if (!selectedOption) return;
-        try {
-            const res = await fetch('http://localhost:5000/api/daily-quiz/submit', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: user.username, answer: selectedOption })
-            });
-            const data = await res.json();
-
-            if (data.correct) {
-                setStreakData(data.streak);
-                setQuizSubmitted(true);
-                setQuizMessage("Correct! Streak updated.");
-            } else {
-                setQuizMessage("Incorrect, try again!");
-            }
-        } catch (e) { console.error(e); }
-    };
 
     useEffect(() => {
         // Load YouTube API Script
@@ -375,73 +324,7 @@ export default function VideoLessonScreen() {
                         </div>
                     </div>
 
-                    {/* DAILY QUIZ MINI CARD */}
-                    {dailyQuiz && (
-                        <div className="bg-gradient-to-br from-indigo-900 to-purple-900 rounded-2xl p-5 shadow-lg text-white border border-indigo-500/30 relative overflow-hidden">
-                            {/* Background decoration */}
-                            <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
-                                <span className="material-icons-outlined text-6xl">psychology</span>
-                            </div>
 
-                            <div className="relative z-10">
-                                <div className="flex items-center gap-2 mb-4">
-                                    <span className="material-icons-round text-yellow-400 text-base">local_fire_department</span>
-                                    <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-200">Daily Challenge</h3>
-                                </div>
-
-                                {!quizSubmitted ? (
-                                    <>
-                                        <p className="text-sm font-medium mb-4 leading-relaxed text-indigo-50">{dailyQuiz.question}</p>
-                                        <div className="space-y-2.5">
-                                            {dailyQuiz.options.map((opt, idx) => (
-                                                <button
-                                                    key={idx}
-                                                    onClick={() => { setSelectedOption(opt); setQuizMessage(null); }}
-                                                    className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all flex items-center gap-3 border
-                                                        ${selectedOption === opt
-                                                            ? 'bg-white border-white text-indigo-900 font-bold shadow-md'
-                                                            : 'bg-indigo-800/40 border-indigo-700/50 hover:bg-indigo-800/60 text-indigo-100'
-                                                        }`}
-                                                >
-                                                    <div className={`w-4 h-4 shrink-0 rounded-full border flex items-center justify-center
-                                                        ${selectedOption === opt ? 'border-indigo-600' : 'border-indigo-300/50'}
-                                                    `}>
-                                                        {selectedOption === opt && <div className="w-2 h-2 rounded-full bg-indigo-600"></div>}
-                                                    </div>
-                                                    <span className="line-clamp-2">{opt}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                        {quizMessage && (
-                                            <div className={`mt-3 text-xs font-bold ${quizMessage.includes("Correct") ? "text-green-300" : "text-red-300"}`}>
-                                                {quizMessage}
-                                            </div>
-                                        )}
-                                        <button
-                                            onClick={handleQuizSubmit}
-                                            disabled={!selectedOption}
-                                            className="mt-4 w-full py-2.5 bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-md transition-all flex items-center justify-center gap-2"
-                                        >
-                                            Submit Answer <span className="material-icons-round text-sm">send</span>
-                                        </button>
-                                    </>
-                                ) : (
-                                    <div className="text-center py-4 bg-indigo-800/30 rounded-xl border border-indigo-700/50">
-                                        <div className="inline-flex items-center justify-center w-12 h-12 bg-green-500/20 rounded-full mb-3 ring-4 ring-green-500/10">
-                                            <span className="material-icons-round text-green-400 text-2xl">check</span>
-                                        </div>
-                                        <h4 className="text-base font-bold text-white mb-1">Streak Updated!</h4>
-                                        <p className="text-xs text-indigo-200 mb-3">Great job keeping up.</p>
-
-                                        <div className="inline-flex items-center gap-2 bg-black/20 px-4 py-1.5 rounded-full">
-                                            <span className="text-lg font-bold text-yellow-400">{streakData?.current || 0}</span>
-                                            <span className="text-xs text-indigo-200 font-medium uppercase tracking-wide">Day Streak</span>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    )}
                 </div>
             </main>
         </div>

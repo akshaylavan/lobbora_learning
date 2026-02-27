@@ -58,10 +58,9 @@ const unlockNextModule = async (enrollment, currentModuleId, pack) => {
         // Last module finished?
         const allDone = enrollment.moduleProgress.every(mp => mp.status === 'completed');
         if (allDone) {
-            enrollment.enrollmentStatus = 'completed';
-            enrollment.completedAt = new Date();
+            enrollment.enrollmentStatus = 'quiz-pending';
             enrollment.progressPercentage = 100;
-            console.log("Enrollment Completed!");
+            console.log("Enrollment ready for final quiz!");
         }
     }
 };
@@ -77,12 +76,23 @@ router.post('/enroll', getUser, async (req, res) => {
 
     try {
         // 1. Check duplicate enrollment
-        const existingSetup = req.user.enrollments.find(e =>
-            e.roadmap._id.toString() === roadmapId && e.enrollmentStatus === 'active'
+        const existingActive = req.user.enrollments.find(e =>
+            e.roadmap._id.toString() === roadmapId &&
+            (e.enrollmentStatus === 'active' || e.enrollmentStatus === 'quiz-pending')
         );
 
-        if (existingSetup) {
-            return res.status(400).json({ message: 'Already enrolled in a track for this roadmap' });
+        if (existingActive) {
+            return res.status(400).json({ message: 'You already have an active track for this roadmap. Please finish it first.' });
+        }
+
+        const alreadyCompletedThisPack = req.user.enrollments.find(e =>
+            e.roadmap._id.toString() === roadmapId &&
+            e.activeTrack.toString() === packId &&
+            e.enrollmentStatus === 'completed'
+        );
+
+        if (alreadyCompletedThisPack) {
+            return res.status(400).json({ message: 'You have already completed this track.' });
         }
 
         // 2. Fetch Roadmap & Pack Details

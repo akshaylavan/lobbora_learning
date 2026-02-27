@@ -188,14 +188,45 @@ export default function EventsCalendar() {
         }
     };
 
-    const addToGoogleCalendar = (event) => {
+    const addToGoogleCalendar = async (event) => {
+        if (user?.isGoogleLinked) {
+            // Use API if linked
+            try {
+                const response = await fetch('http://localhost:5000/api/events/google/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'credentials': 'include' },
+                    body: JSON.stringify({
+                        title: event.title,
+                        description: event.description,
+                        location: event.location,
+                        startTime: new Date(event.date + 'T' + event.time).toISOString(), // Simplified date parsing
+                        endTime: event.endDate ? new Date(event.endDate).toISOString() : new Date(new Date(event.date + 'T' + event.time).getTime() + (parseInt(event.duration) || 2) * 60 * 60 * 1000).toISOString()
+                    })
+                });
+
+                if (response.ok) {
+                    alert("Event added to your Google Calendar!");
+                } else {
+                    // Fallback if token expired or other error, though 401 should trigger re-auth flow ideally
+                    const data = await response.json();
+                    if (confirm(`Failed to sync via API (${data.message}). Open Google Calendar web interface instead?`)) {
+                        openWebIntent(event);
+                    }
+                }
+            } catch (err) {
+                console.error("API Sync failed", err);
+                openWebIntent(event);
+            }
+        } else {
+            // Web Fallback
+            openWebIntent(event);
+        }
+    };
+
+    const openWebIntent = (event) => {
         const text = encodeURIComponent(event.title);
         const details = encodeURIComponent(event.description);
         const location = encodeURIComponent(event.location);
-        // Dates need to be YYYYMMDDTHHMMSSZ
-        // Simplified for now, assuming event.date is a date string. 
-        // Real implementation requires parsing date/time strings accurately.
-        // For MVP, just opening calendar create form with title is good start.
         const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&details=${details}&location=${location}`;
         window.open(url, '_blank');
     };

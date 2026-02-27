@@ -18,6 +18,7 @@ export default function RoadmapPathSelection() {
     // Student Selection State
     const [selectedPackId, setSelectedPackId] = useState(null);
     const [enrolledPack, setEnrolledPack] = useState(null);
+    const [completedPackIds, setCompletedPackIds] = useState([]);
     const [viewingSyllabusPack, setViewingSyllabusPack] = useState(null);
 
     useEffect(() => {
@@ -28,24 +29,31 @@ export default function RoadmapPathSelection() {
 
         // Check enrollment
         const checkEnrollment = async () => {
-            if (user?.username && roadmapId && roadmap) { // Ensure roadmap is loaded
+            if (user?.username && roadmapId && roadmap) { 
                 try {
                     const res = await fetch(`http://localhost:5000/api/user?username=${user.username}`);
                     if (res.ok) {
                         const data = await res.json();
-                        if (data.enrollments) { // Changed from data.progress?.enrolledRoadmaps
-                            const enrollment = data.enrollments.find(
-                                e => (e.roadmap?._id || e.roadmap) === roadmapId // Changed from roadmap._id
+                        if (data.enrollments) { 
+                            const enrollmentsForRoadmap = data.enrollments.filter(
+                                e => (e.roadmap?._id || e.roadmap) === roadmapId
                             );
-                            if (enrollment) {
-                                // Also set active pack if enrolled
-                                const activePackId = enrollment.activeTrack || enrollment.pack;
+
+                            const activeEnrollment = enrollmentsForRoadmap.find(e => e.enrollmentStatus === 'active' || e.enrollmentStatus === 'quiz-pending');
+                            
+                            if (activeEnrollment) {
+                                const activePackId = activeEnrollment.activeTrack || activeEnrollment.pack;
                                 if (activePackId && roadmap?.packs) {
                                     setSelectedPackId(activePackId);
                                     const foundPack = roadmap.packs.find(p => p._id === activePackId);
                                     if (foundPack) setEnrolledPack(foundPack);
                                 }
                             }
+
+                            const completedIds = enrollmentsForRoadmap
+                                .filter(e => e.enrollmentStatus === 'completed')
+                                .map(e => e.activeTrack || e.pack);
+                            setCompletedPackIds(completedIds);
                         }
                     }
                 } catch (err) {
@@ -466,51 +474,74 @@ export default function RoadmapPathSelection() {
                 if (!activePack) return null;
 
                 const isAlreadyEnrolled = enrolledPack?._id === activePack._id;
+                const isCompleted = completedPackIds.includes(activePack._id);
+                const hasOtherActiveTrack = !isAlreadyEnrolled && enrolledPack !== null;
 
                 return (
                     <div className="fixed bottom-0 left-0 right-0 p-6 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] z-40 animate-slideUp">
                         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
                             <div>
                                 <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                    <span className="material-icons-round text-primary">check_circle</span>
-                                    {isAlreadyEnrolled ? 'Active Path:' : 'Selected:'} {activePack.type}
+                                    <span className="material-icons-round text-primary">{isCompleted ? 'verified' : 'check_circle'}</span>
+                                    {isCompleted ? 'Completed:' : (isAlreadyEnrolled ? 'Active Path:' : 'Selected:')} {activePack.type}
                                 </h3>
                                 <p className="text-sm text-slate-500">
-                                    {activePack.modules.length} Modules &bull; {isAlreadyEnrolled ? 'Ready to resume?' : 'Ready to start?'}
+                                    {activePack.modules.length} Modules &bull; {isCompleted ? 'You have finished this track.' : (isAlreadyEnrolled ? 'Ready to resume?' : 'Ready to start?')}
                                 </p>
                             </div>
-                            <button
-                                onClick={async () => {
-                                    // Enroll if needed, then navigate
-                                    try {
-                                        // Whether fresh enroll or already enrolled, proceed to work path
-                                        if (isAlreadyEnrolled) {
-                                            navigate(`/work-path/${roadmap._id}/${activePack._id}`);
-                                        } else {
-                                            const res = await fetch('http://localhost:5000/api/user/enroll', {
-                                                method: 'POST',
-                                                headers: { 'Content-Type': 'application/json' },
-                                                body: JSON.stringify({
-                                                    username: user.username,
-                                                    roadmapId: roadmap._id,
-                                                    packId: activePack._id
-                                                })
-                                            });
-                                            if (res.ok || res.status === 400) {
-                                                // Update local state to show "Resume" button
-                                                setEnrolledPack(activePack);
+                            
+                            {isCompleted ? (
+                                <button
+                                    disabled
+                                    className="w-full md:w-auto px-8 py-3 bg-green-100 text-green-700 font-bold rounded-xl shadow-none flex items-center justify-center gap-2 cursor-not-allowed border border-green-200"
+                                >
+                                    <span>Track Completed</span>
+                                    <span className="material-icons-round">done_all</span>
+                                </button>
+                            ) : hasOtherActiveTrack ? (
+                                <button
+                                    disabled
+                                    className="w-full md:w-auto px-8 py-3 bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-gray-500 font-bold rounded-xl flex items-center justify-center gap-2 cursor-not-allowed"
+                                >
+                                    <span>Finish Active Track First</span>
+                                    <span className="material-icons-round">lock</span>
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={async () => {
+                                        // Enroll if needed, then navigate
+                                        try {
+                                            if (isAlreadyEnrolled) {
+                                                navigate(`/work-path/${roadmap._id}/${activePack._id}`);
+                                            } else {
+                                                const res = await fetch('http://localhost:5000/api/user/enroll', {
+                                                    method: 'POST',
+                                                    headers: { 'Content-Type': 'application/json' },
+                                                    body: JSON.stringify({
+                                                        username: user.username,
+                                                        roadmapId: roadmap._id,
+                                                        packId: activePack._id
+                                                    })
+                                                });
+                                                
+                                                if (res.ok) {
+                                                    setEnrolledPack(activePack);
+                                                    navigate(`/work-path/${roadmap._id}/${activePack._id}`);
+                                                } else {
+                                                    const errorData = await res.json();
+                                                    alert(errorData.message || "Enrollment failed.");
+                                                }
                                             }
+                                        } catch (err) {
+                                            console.error("Enrollment check failed", err);
                                         }
-                                    } catch (err) {
-                                        console.error("Enrollment check failed", err);
-                                        navigate(`/work-path/${roadmap._id}/${activePack._id}`);
-                                    }
-                                }}
-                                className="w-full md:w-auto px-8 py-3 bg-primary hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-primary/25 transition-all flex items-center justify-center gap-2"
-                            >
-                                <span>{isAlreadyEnrolled ? 'Continue Learning' : `Enroll in ${activePack.type}`}</span>
-                                <span className="material-icons-round">arrow_forward</span>
-                            </button>
+                                    }}
+                                    className="w-full md:w-auto px-8 py-3 bg-primary hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-primary/25 transition-all flex items-center justify-center gap-2"
+                                >
+                                    <span>{isAlreadyEnrolled ? 'Continue Learning' : `Enroll in ${activePack.type}`}</span>
+                                    <span className="material-icons-round">arrow_forward</span>
+                                </button>
+                            )}
                         </div>
                     </div>
                 );

@@ -3,6 +3,8 @@ const router = express.Router();
 const Event = require('../models/Event');
 const User = require('../models/User');
 
+const { google } = require('googleapis');
+
 // Middleware to get user (same as posts.js)
 const getUser = async (req, res, next) => {
     let username = req.body?.username || req.query?.username;
@@ -240,6 +242,138 @@ router.get('/user/upcoming', getUser, async (req, res) => {
         res.json(upcomingEvents);
     } catch (err) {
         res.status(500).json({ message: err.message });
+    }
+}); // End of /user/upcoming
+
+// GET /api/events/google/check-status - Verify if user has valid Google Calendar tokens
+router.get('/google/check-status', getUser, async (req, res) => {
+    try {
+        if (!req.user || !req.user.googleAccessToken) {
+            return res.json({ connected: false, reason: 'No token' });
+        }
+
+        const oauth2Client = new google.auth.OAuth2(
+            process.env.GOOGLE_CLIENT_ID,
+            process.env.GOOGLE_CLIENT_SECRET,
+            "http://localhost:5000/api/auth/google/callback"
+        );
+
+        oauth2Client.setCredentials({
+            access_token: req.user.googleAccessToken,
+            refresh_token: req.user.googleRefreshToken
+        });
+
+        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+        // Try a lightweight API call to verify scope/access
+        await calendar.calendarList.list({ maxResults: 1 });
+
+        res.json({ connected: true });
+    } catch (err) {
+        console.error('Check Status Error (likely scope or expired):', err.message);
+        res.json({ connected: false, reason: err.message });
+    }
+});
+
+// GET /api/events/google/list - Get events from Google Calendar
+router.get('/google/list', getUser, async (req, res) => {
+    try {
+        if (!req.user) {
+            return res.status(401).json({ message: 'User not authenticated' });
+        }
+
+        if (!req.user.googleAccessToken) {
+            return res.status(400).json({ message: 'No Google Calendar access found. Please login with Google again.' });
+        }
+
+        const oauth2Client = new google.auth.OAuth2(
+            process.env.GOOGLE_CLIENT_ID,
+            process.env.GOOGLE_CLIENT_SECRET,
+            "http://localhost:5000/api/auth/google/callback"
+        );
+
+        oauth2Client.setCredentials({
+            access_token: req.user.googleAccessToken,
+            refresh_token: req.user.googleRefreshToken
+        });
+
+        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+        const response = await calendar.events.list({
+            calendarId: 'primary',
+            timeMin: new Date().toISOString(),
+            maxResults: 20,
+            singleEvents: true,
+            orderBy: 'startTime',
+        });
+
+        // Format events to match our App's event structure roughly
+        const googleEvents = response.data.items.map(event => ({
+            _id: event.id, // Use Google ID as ID
+            title: event.summary || 'No Title',
+            description: event.description || '',
+            date: event.start.dateTime || event.start.date, // Handle full day events
+            time: event.start.dateTime ? new Date(event.start.dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'All Day',
+            location: event.location || 'Google Calendar',
+            isPersonal: true, // Flag to distinguish in frontend
+            source: 'google'
+        }));
+
+        res.json(googleEvents);
+
+    } catch (err) {
+        console.error('Google Calendar Error:', err);
+        // If 401, token might be expired and refresh failed (if handled manually) or scope issue
+        res.status(500).json({ message: 'Failed to fetch Google Calendar events', error: err.message });
+    }
+});
+
+// POST /api/events/google/add - Add event to Google Calendar
+router.post('/google/add', getUser, async (req, res) => {
+    try {
+        if (!req.user || !req.user.googleAccessToken) {
+            return res.status(401).json({ message: 'Google authentication required' });
+        }
+
+        const { title, description, location, startTime, endTime } = req.body;
+
+        const oauth2Client = new google.auth.OAuth2(
+            process.env.GOOGLE_CLIENT_ID,
+            process.env.GOOGLE_CLIENT_SECRET,
+            "http://localhost:5000/api/auth/google/callback"
+        );
+
+        oauth2Client.setCredentials({
+            access_token: req.user.googleAccessToken,
+            refresh_token: req.user.googleRefreshToken
+        });
+
+        const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+
+        const event = {
+            summary: title,
+            location: location,
+            description: description,
+            start: {
+                dateTime: startTime, // ISO string
+                timeZone: 'Asia/Kolkata', // Defaulting to IST as per previous context
+            },
+            end: {
+                dateTime: endTime,
+                timeZone: 'Asia/Kolkata',
+            },
+        };
+
+        const response = await calendar.events.insert({
+            calendarId: 'primary',
+            resource: event,
+        });
+
+        res.json({ message: 'Event added to Google Calendar', link: response.data.htmlLink });
+
+    } catch (err) {
+        console.error('Google Calendar Add Error:', err);
+        res.status(500).json({ message: 'Failed to add event', error: err.message });
     }
 });
 

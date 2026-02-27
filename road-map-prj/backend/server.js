@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
+const session = require('express-session');
+const passport = require('./config/passport');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -14,6 +16,18 @@ app.use(cors({
     credentials: true // Enable cookies if needed
 }));
 app.use(express.json());
+
+// Session Middleware
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { secure: false } // Set to true if using HTTPS
+}));
+
+// Passport Middleware
+app.use(passport.initialize());
+app.use(passport.session());
 
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -39,6 +53,7 @@ app.use('/api/users', require('./routes/user')); // Add new route for profile ma
 app.use('/api/posts', require('./routes/posts'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/daily-quiz', require('./routes/dailyQuiz'));
+app.use('/api/path-quiz', require('./routes/pathQuiz')); // New path quiz endpoint
 app.use('/api/events', require('./routes/events'));
 app.use('/api/upload', require('./routes/upload'));
 
