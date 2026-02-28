@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Roadmap = require('../models/Roadmap');
 const Module = require('../models/Module');
 const mongoose = require('mongoose');
+require('dotenv').config();
 
 // --- Middleware (Reused from user.js - could be centralized) ---
 const getUser = async (req, res, next) => {
@@ -53,8 +54,8 @@ const FALLBACK_QUESTIONS = [
 
 // --- Helper: Generate Quiz with Gemini ---
 async function generateQuizFromGemini(topic) {
-    const API_KEY = 'AIzaSyAUxBlenD8QzIj4uk-54QEzTTLmrOBj_5E';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`;
+    const API_KEY = process.env.GEMINI_API_KEY;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
 
     const prompt = `Generate 1 multiple choice quiz question about "${topic}". 
     The question should be suitable for a student learning this topic.

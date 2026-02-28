@@ -380,21 +380,21 @@ export default function EventsCalendar() {
 
                     {/* Filters */}
                     {/* Filters & Search */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex flex-col gap-4">
                         {/* Search Bar */}
-                        <div className="relative w-full md:w-72 shrink-0">
+                        <div className="relative w-full">
                             <span className="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
                             <input
                                 type="text"
                                 placeholder="Search events..."
-                                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary/50 outline-none transition-all"
+                                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary/50 outline-none transition-all"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
 
                         {/* Filter Controls */}
-                        <div className="flex items-center gap-3 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
+                        <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
                             {/* Date Filter Dropdown */}
                             <select
                                 value={filterDate}

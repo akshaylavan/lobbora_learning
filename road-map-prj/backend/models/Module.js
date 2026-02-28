@@ -30,6 +30,17 @@ const ModuleSchema = new mongoose.Schema({
     project: { type: String },
     interviewQuestions: [{ type: String }],
 
+    discordRoles: [{
+        roleName: { type: String, required: true },
+        link: { type: String, required: true }
+    }],
+
+    syntaxReferences: [{
+        title: { type: String, required: true },
+        link: { type: String, required: true },
+        icon: { type: String }
+    }],
+
     createdAt: { type: Date, default: Date.now }
 });
 

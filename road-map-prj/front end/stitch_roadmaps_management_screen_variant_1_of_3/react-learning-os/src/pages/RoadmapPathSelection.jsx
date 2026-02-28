@@ -29,18 +29,18 @@ export default function RoadmapPathSelection() {
 
         // Check enrollment
         const checkEnrollment = async () => {
-            if (user?.username && roadmapId && roadmap) { 
+            if (user?.username && roadmapId && roadmap) {
                 try {
                     const res = await fetch(`http://localhost:5000/api/user?username=${user.username}`);
                     if (res.ok) {
                         const data = await res.json();
-                        if (data.enrollments) { 
+                        if (data.enrollments) {
                             const enrollmentsForRoadmap = data.enrollments.filter(
                                 e => (e.roadmap?._id || e.roadmap) === roadmapId
                             );
 
                             const activeEnrollment = enrollmentsForRoadmap.find(e => e.enrollmentStatus === 'active' || e.enrollmentStatus === 'quiz-pending');
-                            
+
                             if (activeEnrollment) {
                                 const activePackId = activeEnrollment.activeTrack || activeEnrollment.pack;
                                 if (activePackId && roadmap?.packs) {
@@ -355,7 +355,7 @@ export default function RoadmapPathSelection() {
                                 </div>
                                 {user?.role === 'admin' ? (
                                     <button
-                                        onClick={() => navigate(`/learning-paths/${pack._id}`)} // Or logic to select path
+                                        onClick={() => setViewingSyllabusPack(pack)} // Admin should view the popup syllabus first
                                         className={`
                                             w-full py-2.5 rounded-xl font-medium mb-6
                                             ${isRecommended
@@ -489,58 +489,62 @@ export default function RoadmapPathSelection() {
                                     {activePack.modules.length} Modules &bull; {isCompleted ? 'You have finished this track.' : (isAlreadyEnrolled ? 'Ready to resume?' : 'Ready to start?')}
                                 </p>
                             </div>
-                            
-                            {isCompleted ? (
-                                <button
-                                    disabled
-                                    className="w-full md:w-auto px-8 py-3 bg-green-100 text-green-700 font-bold rounded-xl shadow-none flex items-center justify-center gap-2 cursor-not-allowed border border-green-200"
-                                >
-                                    <span>Track Completed</span>
-                                    <span className="material-icons-round">done_all</span>
-                                </button>
-                            ) : hasOtherActiveTrack ? (
-                                <button
-                                    disabled
-                                    className="w-full md:w-auto px-8 py-3 bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-gray-500 font-bold rounded-xl flex items-center justify-center gap-2 cursor-not-allowed"
-                                >
-                                    <span>Finish Active Track First</span>
-                                    <span className="material-icons-round">lock</span>
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={async () => {
-                                        // Enroll if needed, then navigate
-                                        try {
-                                            if (isAlreadyEnrolled) {
-                                                navigate(`/work-path/${roadmap._id}/${activePack._id}`);
-                                            } else {
-                                                const res = await fetch('http://localhost:5000/api/user/enroll', {
-                                                    method: 'POST',
-                                                    headers: { 'Content-Type': 'application/json' },
-                                                    body: JSON.stringify({
-                                                        username: user.username,
-                                                        roadmapId: roadmap._id,
-                                                        packId: activePack._id
-                                                    })
-                                                });
-                                                
-                                                if (res.ok) {
-                                                    setEnrolledPack(activePack);
-                                                    navigate(`/work-path/${roadmap._id}/${activePack._id}`);
-                                                } else {
-                                                    const errorData = await res.json();
-                                                    alert(errorData.message || "Enrollment failed.");
+
+                            {user?.role !== 'admin' && (
+                                <>
+                                    {isCompleted ? (
+                                        <button
+                                            disabled
+                                            className="w-full md:w-auto px-8 py-3 bg-green-100 text-green-700 font-bold rounded-xl shadow-none flex items-center justify-center gap-2 cursor-not-allowed border border-green-200"
+                                        >
+                                            <span>Track Completed</span>
+                                            <span className="material-icons-round">done_all</span>
+                                        </button>
+                                    ) : hasOtherActiveTrack ? (
+                                        <button
+                                            disabled
+                                            className="w-full md:w-auto px-8 py-3 bg-gray-100 dark:bg-slate-800 text-gray-400 dark:text-gray-500 font-bold rounded-xl flex items-center justify-center gap-2 cursor-not-allowed"
+                                        >
+                                            <span>Finish Active Track First</span>
+                                            <span className="material-icons-round">lock</span>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            onClick={async () => {
+                                                // Enroll if needed, then navigate
+                                                try {
+                                                    if (isAlreadyEnrolled) {
+                                                        navigate(`/work-path/${roadmap._id}/${activePack._id}`);
+                                                    } else {
+                                                        const res = await fetch('http://localhost:5000/api/user/enroll', {
+                                                            method: 'POST',
+                                                            headers: { 'Content-Type': 'application/json' },
+                                                            body: JSON.stringify({
+                                                                username: user.username,
+                                                                roadmapId: roadmap._id,
+                                                                packId: activePack._id
+                                                            })
+                                                        });
+
+                                                        if (res.ok) {
+                                                            setEnrolledPack(activePack);
+                                                            navigate(`/work-path/${roadmap._id}/${activePack._id}`);
+                                                        } else {
+                                                            const errorData = await res.json();
+                                                            alert(errorData.message || "Enrollment failed.");
+                                                        }
+                                                    }
+                                                } catch (err) {
+                                                    console.error("Enrollment check failed", err);
                                                 }
-                                            }
-                                        } catch (err) {
-                                            console.error("Enrollment check failed", err);
-                                        }
-                                    }}
-                                    className="w-full md:w-auto px-8 py-3 bg-primary hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-primary/25 transition-all flex items-center justify-center gap-2"
-                                >
-                                    <span>{isAlreadyEnrolled ? 'Continue Learning' : `Enroll in ${activePack.type}`}</span>
-                                    <span className="material-icons-round">arrow_forward</span>
-                                </button>
+                                            }}
+                                            className="w-full md:w-auto px-8 py-3 bg-primary hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-primary/25 transition-all flex items-center justify-center gap-2"
+                                        >
+                                            <span>{isAlreadyEnrolled ? 'Continue Learning' : `Enroll in ${activePack.type}`}</span>
+                                            <span className="material-icons-round">arrow_forward</span>
+                                        </button>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>
@@ -830,15 +834,17 @@ export default function RoadmapPathSelection() {
                             >
                                 Close Preview
                             </button>
-                            <button
-                                onClick={() => {
-                                    setSelectedPackId(viewingSyllabusPack._id);
-                                    setViewingSyllabusPack(null);
-                                }}
-                                className="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 dark:shadow-none transition-all"
-                            >
-                                Select This Track
-                            </button>
+                            {user?.role !== 'admin' && (
+                                <button
+                                    onClick={() => {
+                                        setSelectedPackId(viewingSyllabusPack._id);
+                                        setViewingSyllabusPack(null);
+                                    }}
+                                    className="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-200 dark:shadow-none transition-all"
+                                >
+                                    Select This Track
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>

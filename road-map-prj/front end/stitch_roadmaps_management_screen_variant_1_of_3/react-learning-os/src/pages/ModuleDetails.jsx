@@ -11,6 +11,7 @@ export default function ModuleDetails() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [nextLessonId, setNextLessonId] = useState(null);
+    const [isLocked, setIsLocked] = useState(false);
 
     useEffect(() => {
         const fetchModuleAndProgress = async () => {
@@ -40,14 +41,19 @@ export default function ModuleDetails() {
 
                                 if (enrollment) {
                                     const modProg = enrollment.moduleProgress.find(mp => (mp.module?._id || mp.module) === id);
-                                    if (modProg && modProg.completedLessons) {
-                                        // Find first lesson NOT in completedLessons
-                                        const firstIncomplete = modData.curriculum.find(l => !modProg.completedLessons.includes(l._id));
-                                        if (firstIncomplete) {
-                                            targetLessonId = firstIncomplete._id;
-                                        } else if (modProg.completedLessons.length >= modData.curriculum.length) {
-                                            // All done? Maybe stay on last or go to intro? 
-                                            // Let's keep first incomplete logic or default.
+                                    if (modProg) {
+                                        if (modProg.status === 'locked') {
+                                            setIsLocked(true);
+                                        }
+                                        if (modProg.completedLessons) {
+                                            // Find first lesson NOT in completedLessons
+                                            const firstIncomplete = modData.curriculum.find(l => !modProg.completedLessons.includes(l._id));
+                                            if (firstIncomplete) {
+                                                targetLessonId = firstIncomplete._id;
+                                            } else if (modProg.completedLessons.length >= modData.curriculum.length) {
+                                                // All done? Maybe stay on last or go to intro? 
+                                                // Let's keep first incomplete logic or default.
+                                            }
                                         }
                                     }
                                 }
@@ -84,6 +90,22 @@ export default function ModuleDetails() {
         return (
             <div className="flex h-screen items-center justify-center text-red-500">
                 <p>{error || "Module not found"}</p>
+            </div>
+        );
+    }
+
+    if (isLocked) {
+        return (
+            <div className="flex flex-col h-screen items-center justify-center bg-gray-50 dark:bg-slate-900 text-center px-4">
+                <span className="material-icons-round text-6xl text-slate-400 mb-4">lock</span>
+                <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Module Locked</h2>
+                <p className="text-slate-500 mb-6 font-medium">You need to complete previous modules in your path to unlock this content.</p>
+                <button
+                    onClick={() => navigate(-1)}
+                    className="px-6 py-2 bg-primary text-white rounded-xl font-bold hover:bg-indigo-600 transition-colors shadow-lg shadow-primary/30"
+                >
+                    Go Back
+                </button>
             </div>
         );
     }
@@ -196,18 +218,45 @@ export default function ModuleDetails() {
 
                         {/* Bottom Cards */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {/* Join Student Group */}
-                            <div className="bg-surface-light dark:bg-surface-dark p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col justify-between hover:border-slate-200 dark:hover:border-slate-600 transition-colors">
+                            {/* Discord Roles */}
+                            <div className="bg-surface-light dark:bg-surface-dark p-6 rounded-3xl shadow-soft border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 transition-colors flex flex-col h-full">
                                 <div className="flex items-center gap-3 mb-6">
-                                    <div className="w-8 h-8 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center text-red-500">
-                                        <span className="material-icons-round text-lg">play_circle_filled</span>
+                                    <div className="w-10 h-10 rounded-xl bg-[#5865F2]/10 flex items-center justify-center text-[#5865F2] ring-1 ring-[#5865F2]/20">
+                                        <span className="material-icons-round text-xl">forum</span>
                                     </div>
-                                    <h4 className="font-bold text-slate-900 dark:text-white">Join Student Group</h4>
+                                    <h3 className="font-bold text-lg text-slate-900 dark:text-white">Discord Roles</h3>
                                 </div>
-                                <button className="w-full bg-slate-900 dark:bg-slate-700 text-white py-3.5 rounded-xl text-sm font-semibold mt-auto hover:bg-slate-800 dark:hover:bg-slate-600 transition-colors shadow-lg shadow-slate-200 dark:shadow-none">
-                                    Join Discord
-                                </button>
+                                <div className="space-y-3 flex-grow flex flex-col justify-end">
+                                    {(module.discordRoles && module.discordRoles.length > 0) ? (
+                                        module.discordRoles.map((role, idx) => {
+                                            const colors = [
+                                                'bg-blue-500 shadow-blue-500/50',
+                                                'bg-purple-500 shadow-purple-500/50',
+                                                'bg-orange-500 shadow-orange-500/50',
+                                                'bg-emerald-500 shadow-emerald-500/50',
+                                                'bg-rose-500 shadow-rose-500/50'
+                                            ];
+                                            const colorClasses = colors[idx % colors.length];
+                                            return (
+                                                <div key={idx} className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className={`w-3 h-3 rounded-full shadow-sm ${colorClasses}`}></div>
+                                                        <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{role.roleName}</span>
+                                                    </div>
+                                                    {role.link ? (
+                                                        <a href={role.link} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-[#5865F2] hover:bg-[#5865F2]/10 px-3 py-1.5 rounded-lg transition-colors border border-transparent hover:border-[#5865F2]/20">Join</a>
+                                                    ) : (
+                                                        <span className="text-xs font-medium text-slate-400 px-3 py-1.5">N/A</span>
+                                                    )}
+                                                </div>
+                                            );
+                                        })
+                                    ) : (
+                                        <div className="text-sm text-slate-500 text-center py-4">No Discord roles available.</div>
+                                    )}
+                                </div>
                             </div>
+
 
                             {/* Syntax Reference */}
                             <div className="bg-surface-light dark:bg-surface-dark p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 hover:border-slate-200 dark:hover:border-slate-600 transition-colors">
@@ -218,18 +267,18 @@ export default function ModuleDetails() {
                                     <h4 className="font-bold text-slate-700 dark:text-slate-300 text-xs uppercase tracking-wide">Syntax Reference</h4>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
-                                    <a className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group" href="#">
-                                        <div className="w-10 h-10 bg-teal-50 dark:bg-teal-900/20 rounded-xl mb-3 group-hover:scale-110 transition-transform flex items-center justify-center text-teal-600 dark:text-teal-400">
-                                            <span className="material-icons-round">description</span>
-                                        </div>
-                                        <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Official Docs</span>
-                                    </a>
-                                    <a className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group" href="#">
-                                        <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700/50 rounded-xl mb-3 group-hover:scale-110 transition-transform flex items-center justify-center text-slate-900 dark:text-white font-bold text-xs">
-                                            MDN
-                                        </div>
-                                        <span className="text-xs font-bold text-slate-600 dark:text-slate-400">Web Docs</span>
-                                    </a>
+                                    {(module.syntaxReferences && module.syntaxReferences.length > 0) ? (
+                                        module.syntaxReferences.map((ref, idx) => (
+                                            <a key={idx} className="flex flex-col items-center justify-center p-4 rounded-2xl border border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors group" href={ref.link} target="_blank" rel="noopener noreferrer">
+                                                <div className="w-10 h-10 bg-teal-50 dark:bg-teal-900/20 rounded-xl mb-3 group-hover:scale-110 transition-transform flex items-center justify-center text-teal-600 dark:text-teal-400 font-bold text-xs">
+                                                    {ref.icon ? (ref.icon.length > 2 && !ref.icon.includes(' ') ? <span className="material-icons-round">{ref.icon}</span> : ref.icon) : <span className="material-icons-round">description</span>}
+                                                </div>
+                                                <span className="text-xs font-bold text-slate-600 dark:text-slate-400 text-center">{ref.title}</span>
+                                            </a>
+                                        ))
+                                    ) : (
+                                        <div className="col-span-2 text-sm text-slate-500 text-center py-4 border-2 border-dashed border-slate-100 dark:border-slate-800 rounded-xl">No references added.</div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -294,6 +343,7 @@ export default function ModuleDetails() {
                                 </div>
                             </div>
                         )}
+
                     </div>
                 </div>
 

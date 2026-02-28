@@ -119,12 +119,27 @@ export default function CommandCenterDashboard() {
         if (user?.username) {
             fetchTodos();
             fetchProfile();
+            fetchLeaderboard();
         }
     }, [user?.username]);
 
     // ... (rest of the file until the widget render) ...
 
 
+
+    const [leaderboardData, setLeaderboardData] = useState([]);
+
+    const fetchLeaderboard = async () => {
+        try {
+            const res = await fetch(`http://localhost:5000/api/user/leaderboard/top`);
+            if (res.ok) {
+                const data = await res.json();
+                setLeaderboardData(data);
+            }
+        } catch (err) {
+            console.error("Failed to fetch leaderboard", err);
+        }
+    };
 
     const fetchProfile = async () => {
         try {
@@ -303,15 +318,17 @@ export default function CommandCenterDashboard() {
                                         <span className="material-icons-outlined text-green-500 text-sm">arrow_upward</span>
                                     </div>
                                 </div>
-                                <div>
-                                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Streak</p>
-                                    <div className="flex items-end gap-1">
-                                        <span className="text-2xl font-bold text-slate-900 dark:text-white">
-                                            {userData?.streak && typeof userData.streak === 'object' ? (userData.streak.current || 0) : (userData?.streak || 0)}
-                                        </span>
-                                        <span className="text-sm font-medium text-slate-500 mb-1">days</span>
+                                {user?.role !== 'admin' && (
+                                    <div>
+                                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Streak</p>
+                                        <div className="flex items-end gap-1">
+                                            <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                                                {userData?.streak && typeof userData.streak === 'object' ? (userData.streak.current || 0) : (userData?.streak || 0)}
+                                            </span>
+                                            <span className="text-sm font-medium text-slate-500 mb-1">days</span>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                                 <div>
                                     <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Points</p>
                                     <div className="flex items-end gap-1">
@@ -470,7 +487,7 @@ export default function CommandCenterDashboard() {
                                                 onClick={() => handleDeleteTodo(todo._id)}
                                                 className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 transition-all"
                                             >
-                                                <span className="material-icons-outlined text-sm">delete</span>
+                                                <span className="material-icons-outlined text-lg">delete</span>
                                             </button>
                                         </div>
                                     ))
@@ -650,30 +667,48 @@ export default function CommandCenterDashboard() {
                             <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold uppercase rounded">Top 5%</span>
                         </div>
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <span className="font-mono text-sm font-bold text-yellow-500 w-4">01</span>
-                                    <img className="w-8 h-8 rounded-full bg-yellow-100" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXQ9q8gjaT_sY-6EE5I3H_5oz14nX-eQhwldQdbIgiH-t_isNC6EoWDEilA8ln9Eotg58DO-ZYIbp4MUT45PFAuPEON9s4n9J_cDtVo-3I3esBcGqf41KQM_0yjYo-yoTSHKohjkr1bR93aNyMsFGTilzJmIJk8ZQC_0dEzgA7-K4QqWX3pwYo3o1MR9W_p8x7_9ggxq1kFoJjPFpzqil466IWtbi2wiI_hTRfGQ6IK83lb8AyiWFNYAbPBG55RhkwHzUjrZd2z0k" />
-                                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Sarah_Dev</span>
-                                </div>
-                                <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">2,450 XP</span>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <span className="font-mono text-sm font-bold text-slate-400 w-4">02</span>
-                                    <img className="w-8 h-8 rounded-full bg-slate-100" src="https://lh3.googleusercontent.com/aida-public/AB6AXuANN1puyb1VVBN1pY5Fo-7cxwpAE3jISs3dPYbhHFW0G8FTrVOGzG0dhRXh6_AsUr0T-JI3kCSKY8gDUiVOIRaCsWkUjxeb-dfXJ0CrDnzOmRjjUTpvCO4uXCsmzPzPFZPw1GeE8YAZfXuHetZu335HzKbQ9SoTnw1w8rllGaLNOJ119kYaw8EF7iEbTQBke35yRO3LNPAMpzG4eqed5BpfvDl2u9MYbIgkaaucZ8cWq2oso1gW136jkCeuEwzSEWFW5EEzJhoV05o" />
-                                    <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Mike.JS</span>
-                                </div>
-                                <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">2,100 XP</span>
-                            </div>
-                            <div className="flex items-center justify-between bg-indigo-50 dark:bg-indigo-900/30 p-2 -mx-2 rounded-lg border border-indigo-100 dark:border-indigo-800">
-                                <div className="flex items-center gap-3">
-                                    <span className="font-mono text-sm font-bold text-primary w-4">03</span>
-                                    <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">You</div>
-                                    <span className="text-sm font-bold text-slate-900 dark:text-white">{user?.name || 'Student'}</span>
-                                </div>
-                                <span className="text-xs font-mono font-bold text-primary">{userData?.xp || 0} XP</span>
-                            </div>
+                            {leaderboardData && leaderboardData.length > 0 ? (
+                                leaderboardData.map((lbUser, index) => {
+                                    const isCurrentUser = lbUser.username === user?.username;
+                                    const rankNumber = String(index + 1).padStart(2, '0');
+                                    let rankColorClass = "text-slate-400";
+                                    let bgAvatarClass = "bg-slate-100";
+
+                                    if (index === 0) {
+                                        rankColorClass = "text-yellow-500";
+                                        bgAvatarClass = "bg-yellow-100";
+                                    } else if (index === 1) {
+                                        rankColorClass = "text-gray-400";
+                                        bgAvatarClass = "bg-gray-100";
+                                    } else if (index === 2) {
+                                        rankColorClass = "text-orange-400";
+                                        bgAvatarClass = "bg-orange-100";
+                                    }
+
+                                    return (
+                                        <div key={lbUser._id} className={`flex items-center justify-between ${isCurrentUser ? "bg-indigo-50 dark:bg-indigo-900/30 p-2 -mx-2 rounded-lg border border-indigo-100 dark:border-indigo-800" : ""}`}>
+                                            <div className="flex items-center gap-3">
+                                                <span className={`font-mono text-sm font-bold ${isCurrentUser ? "text-primary" : rankColorClass} w-4`}>{rankNumber}</span>
+                                                {lbUser.profile?.avatar ? (
+                                                    <img className={`w-8 h-8 rounded-full ${bgAvatarClass}`} src={lbUser.profile.avatar} alt={lbUser.name} />
+                                                ) : (
+                                                    <div className={`w-8 h-8 rounded-full ${isCurrentUser ? 'bg-primary text-white' : bgAvatarClass + ' text-slate-500'} flex items-center justify-center text-xs font-bold uppercase`}>
+                                                        {lbUser.name?.charAt(0) || lbUser.username.charAt(0)}
+                                                    </div>
+                                                )}
+                                                <span className={`text-sm font-semibold ${isCurrentUser ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                    {isCurrentUser ? 'You' : (lbUser.name || lbUser.username)}
+                                                </span>
+                                            </div>
+                                            <span className={`text-xs font-mono font-bold ${isCurrentUser ? 'text-primary' : 'text-slate-900 dark:text-white'}`}>
+                                                {lbUser.xp || 0} XP
+                                            </span>
+                                        </div>
+                                    );
+                                })
+                            ) : (
+                                <div className="text-sm text-center text-slate-400 py-4">No data available</div>
+                            )}
                         </div>
                     </div>
 

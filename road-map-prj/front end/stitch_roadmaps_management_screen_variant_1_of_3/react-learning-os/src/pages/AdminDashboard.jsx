@@ -372,7 +372,7 @@ export default function AdminDashboard() {
                                     <span className="material-icons-outlined text-indigo-500">map</span>
                                     <h3 className="font-bold text-slate-900 dark:text-white">All Roadmaps</h3>
                                 </div>
-                                <a className="text-xs font-bold text-indigo-500 hover:text-indigo-600" href="#">MANAGE</a>
+                                <a className="text-xs font-bold text-indigo-500 hover:text-indigo-600 cursor-pointer" onClick={() => navigate('/roadmaps')}>MANAGE</a>
                             </div>
                             <div className="flex-1 overflow-y-auto space-y-4 pr-2 custom-scrollbar">
                                 {loading ? (
@@ -456,10 +456,10 @@ export default function AdminDashboard() {
                                         <div className="p-4 flex-1 flex flex-col">
                                             <div className="flex items-center justify-between mb-2">
                                                 <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${item.category === 'Upcoming'
-                                                        ? 'bg-yellow-100 text-yellow-600 dark:bg-yellow-500/10 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-500/20'
-                                                        : item.type === 'Event'
-                                                            ? 'bg-purple-100 text-purple-600 dark:bg-purple-500/10 dark:text-purple-300'
-                                                            : 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300'
+                                                    ? 'bg-yellow-100 text-yellow-600 dark:bg-yellow-500/10 dark:text-yellow-300 border border-yellow-200 dark:border-yellow-500/20'
+                                                    : item.type === 'Event'
+                                                        ? 'bg-purple-100 text-purple-600 dark:bg-purple-500/10 dark:text-purple-300'
+                                                        : 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300'
                                                     }`}>
                                                     {item.category || (item.type === 'Event' ? 'Workshop' : 'Track')}
                                                 </span>

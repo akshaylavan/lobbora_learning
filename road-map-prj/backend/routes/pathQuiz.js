@@ -3,6 +3,7 @@ const router = express.Router();
 const User = require('../models/User');
 const Roadmap = require('../models/Roadmap');
 const Module = require('../models/Module');
+require('dotenv').config();
 
 // Middleware to get user & populate data
 const getUser = async (req, res, next) => {
@@ -24,10 +25,12 @@ const getUser = async (req, res, next) => {
 
 // --- Helper: Generate Quiz with Gemini ---
 async function generatePathQuiz(topic, level, lessonTitles) {
-    const API_KEY = 'AIzaSyAUxBlenD8QzIj4uk-54QEzTTLmrOBj_5E';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`;
+    // The previous Gemini API Key was disabled by Google due to being leaked.
+    // Ensure you add GEMINI_API_KEY=your_new_key_here to your backend/.env file!
+    const API_KEY = process.env.GEMINI_API_KEY;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
 
-    const prompt = `Generate exactly 25 multiple choice quiz questions about "${topic}" at a "${level}" level.
+    const prompt = `Generate exactly 30 multiple choice quiz questions about "${topic}" at a "${level}" level.
     The quiz should cover the following topics/lessons: ${lessonTitles.join(', ')}.
     Return ONLY a raw JSON array of objects (no markdown formatting, no backticks).
     Example format:
@@ -37,7 +40,7 @@ async function generatePathQuiz(topic, level, lessonTitles) {
             "options": ["Option A", "Option B", "Option C", "Option D"],
             "correctAnswer": "The exact text of the correct option"
         },
-        ... (24 more)
+        ... (29 more)
     ]`;
 
     try {
@@ -177,28 +180,43 @@ router.post('/:enrollmentId/submit', getUser, async (req, res) => {
         if (passed) {
             enrollment.enrollmentStatus = 'completed';
             enrollment.completedAt = new Date();
-
-            // Optionally give huge XP bump
             req.user.xp += 500;
         } else {
-            // Handle fail? User can re-take? Let's say yes, clear generateDate?
-            // For now, if they fail, they fail, but they can't re-take. 
-            // The prompt says: "after completing make the path as completed". 
-            // We can just mark completed anyway with their score, or they pass always.
-            enrollment.enrollmentStatus = 'completed';
-            enrollment.completedAt = new Date();
-            req.user.xp += 100;
+            // DO NOT set enrollmentStatus to completed
+            // User must retake to proceed
         }
 
         await req.user.save();
 
+        const quizObj = enrollment.finalQuiz.toObject();
         res.json({
             score,
             passed,
-            message: passed ? "Congratulations! Path completed." : "Quiz submitted. Path completed!",
-            quiz: enrollment.finalQuiz
+            message: passed ? "Congratulations! Path completed." : "Quiz failed. Please review your answers and Try Again.",
+            quiz: quizObj
         });
 
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// @route   POST /api/path-quiz/:enrollmentId/retake
+// @desc    Clear failed quiz to allow retake
+router.post('/:enrollmentId/retake', getUser, async (req, res) => {
+    try {
+        const enrollment = req.user.enrollments.id(req.params.enrollmentId);
+        if (!enrollment) return res.status(404).json({ message: "Enrollment not found" });
+
+        if (enrollment.enrollmentStatus === 'completed') {
+            return res.status(400).json({ message: "Path already completed." });
+        }
+
+        enrollment.finalQuiz = undefined; // Clear previous attempt
+        await req.user.save();
+
+        res.json({ message: "Ready for retake." });
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: err.message });

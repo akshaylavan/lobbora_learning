@@ -547,29 +547,29 @@ export default function CommunityHub() {
                                             className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition min-h-[80px]"
                                             placeholder="Share your knowledge or ask a doubt... (Drag & Drop files or Paste images)"
                                         />
-
-                                        {/* File Preview Overlay or Attachment Indicator */}
-                                        {attachmentFile && (
-                                            <div className="absolute bottom-2 left-2 right-2 bg-white dark:bg-gray-800 p-2 rounded-md shadow-sm border border-gray-200 dark:border-gray-700 flex justify-between items-center animate-fade-in">
-                                                <div className="flex items-center gap-2 overflow-hidden">
-                                                    {attachmentPreview ? (
-                                                        <img src={attachmentPreview} alt="Preview" className="h-8 w-8 object-cover rounded" />
-                                                    ) : (
-                                                        <span className="material-icons-outlined text-gray-500">description</span>
-                                                    )}
-                                                    <span className="text-xs truncate max-w-[200px] text-gray-700 dark:text-gray-300 font-medium">
-                                                        {attachmentFile.name}
-                                                    </span>
-                                                </div>
-                                                <button
-                                                    onClick={() => { setAttachmentFile(null); setAttachmentType('none'); }}
-                                                    className="text-gray-400 hover:text-red-500"
-                                                >
-                                                    <span className="material-icons-round text-sm">close</span>
-                                                </button>
-                                            </div>
-                                        )}
                                     </div>
+
+                                    {/* File Preview Moved Downside */}
+                                    {attachmentFile && (
+                                        <div className="mb-3 bg-white dark:bg-gray-800 p-2 rounded-md shadow-sm border border-gray-200 dark:border-gray-700 flex justify-between items-center animate-fade-in">
+                                            <div className="flex items-center gap-2 overflow-hidden">
+                                                {attachmentPreview ? (
+                                                    <img src={attachmentPreview} alt="Preview" className="h-8 w-8 object-cover rounded" />
+                                                ) : (
+                                                    <span className="material-icons-outlined text-gray-500">description</span>
+                                                )}
+                                                <span className="text-xs truncate max-w-[200px] text-gray-700 dark:text-gray-300 font-medium">
+                                                    {attachmentFile.name}
+                                                </span>
+                                            </div>
+                                            <button
+                                                onClick={() => { setAttachmentFile(null); setAttachmentType('none'); }}
+                                                className="text-gray-400 hover:text-red-500"
+                                            >
+                                                <span className="material-icons-round text-sm">close</span>
+                                            </button>
+                                        </div>
+                                    )}
 
                                     <div className="flex justify-between items-center">
                                         <div className="flex gap-2 text-text-secondary-light dark:text-text-secondary-dark">
@@ -741,9 +741,11 @@ export default function CommunityHub() {
                                                     )}
                                             </div>
 
-                                            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 leading-snug">
-                                                {post.title}
-                                            </h3>
+                                            {post.title && !post.content.startsWith(post.title.replace('...', '')) && (
+                                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 leading-snug">
+                                                    {post.title}
+                                                </h3>
+                                            )}
 
                                             {editingPostId === post._id ? (
                                                 <div className="mb-4">
@@ -1079,49 +1081,8 @@ export default function CommunityHub() {
                         )}
                     </div>
 
-                    {/* Sidebar - Keeping Static for now as per plan, but it's part of the UI */}
-                    <div className="lg:col-span-4 space-y-6">
-                        {/* Peer Teaching */}
-                        <div className="bg-card-light dark:bg-card-dark rounded-xl p-5 shadow-soft border border-gray-200 dark:border-gray-700">
-                            <div className="flex justify-between items-center mb-4">
-                                <div className="flex items-center gap-2">
-                                    <span className="material-icons-round text-primary text-xl">school</span>
-                                    <h3 className="font-bold text-gray-900 dark:text-white">Peer Teaching</h3>
-                                </div>
-                                <a className="text-xs font-semibold text-primary hover:underline" href="#">View All</a>
-                            </div>
-                            {/* ... (Keeping existing static sidebar content for aesthetics) ... */}
-                            <div className="space-y-4">
-                                <div className="flex items-start gap-3">
-                                    <div className="relative">
-                                        <img className="h-10 w-10 rounded-full object-cover border border-gray-100 dark:border-gray-700" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA0P8hVgwZAUYE80PQwDUY95nmCgQb8vcfz3Jg2naqWOz9LGayjNYk6yhVNBpWAtd00Xll7gsZBmsRvzN6dGepo6sCoHsVmqfYsdKhXcLqWhw41Day5q6OzIBD1lJE1hlxfX2e4BmxvRUut787C3ppqYCjWCHVQY3rNfklRyx4l0Q6-UL7AfA70o9vWUt-N-m_RGYj4Tsmmfu8tCEgBpIsCxS8mnM_3Y0twO-3cQS155p0_vC-4r-XB3kFi30RPI0HtQ8w_QdIDOI8" alt="" />
-                                        <div className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-white"></div>
-                                    </div>
-                                    <div className="flex-grow">
-                                        <h4 className="text-sm font-semibold text-gray-900 dark:text-white">Elena R.</h4>
-                                        <p className="text-xs text-text-secondary-light">Python & ML Expert</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <button className="w-full mt-5 py-2 border border-primary border-dashed rounded-lg text-primary text-sm font-medium hover:bg-primary/5 transition flex items-center justify-center gap-1">
-                                <span className="material-icons-round text-base">add</span>
-                                Become a Mentor
-                            </button>
-                        </div>
-                        {/* Study Groups */}
-                        <div className="bg-card-light dark:bg-card-dark rounded-xl p-5 shadow-soft border border-gray-200 dark:border-gray-700">
-                            <div className="flex justify-between items-center mb-4">
-                                <div className="flex items-center gap-2">
-                                    <span className="material-icons-round text-primary text-xl">groups</span>
-                                    <h3 className="font-bold text-gray-900 dark:text-white">Study Groups</h3>
-                                </div>
-                                <a className="text-xs font-semibold text-primary hover:underline" href="#">Find More</a>
-                            </div>
-                            <div className="space-y-4 text-sm text-gray-500">
-                                Coming Soon...
-                            </div>
-                        </div>
-                    </div>
+                    {/* Sidebar - Hidden as requested */}
+                    <div className="lg:col-span-4 space-y-6 hidden"></div>
                 </div>
             </main >
         </div >

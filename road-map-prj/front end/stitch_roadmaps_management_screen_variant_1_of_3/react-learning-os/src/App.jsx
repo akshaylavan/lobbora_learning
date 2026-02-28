@@ -25,6 +25,7 @@ import SessionHome from './pages/SessionHome';
 import CreateSession from './pages/CreateSession';
 import SessionDetails from './pages/SessionDetails';
 import RoadmapWorkPath from './pages/RoadmapWorkPath';
+import PathQuizScreen from './pages/PathQuizScreen';
 
 // Auth Pages
 import WelcomePage from './pages/WelcomePage';
@@ -100,6 +101,7 @@ function App() {
             <Route path="schedule-session" element={<ScheduleCollaborativeSession />} />
             <Route path="project-ideas" element={<TopicProjectIdeas />} />
             <Route path="lessons/:moduleId/:lessonId" element={<VideoLessonScreen />} />
+            <Route path="path-quiz/:enrollmentId" element={<PathQuizScreen />} />
           </Route>
 
           {/* Catch all - Redirect to welcome if not matching */}

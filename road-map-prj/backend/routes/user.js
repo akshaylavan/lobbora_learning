@@ -35,6 +35,20 @@ router.get('/', getUser, async (req, res) => {
     res.json(req.user);
 });
 
+// @route   GET /api/user/leaderboard/top
+// @desc    Get top users by XP
+router.get('/leaderboard/top', async (req, res) => {
+    try {
+        const topUsers = await User.find({ role: { $ne: 'admin' } })
+            .select('name username xp profile.avatar role _id')
+            .sort({ xp: -1 })
+            .limit(3);
+        res.json(topUsers);
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
 // Helper to unlock next module
 const unlockNextModule = async (enrollment, currentModuleId, pack) => {
     const currentIndex = enrollment.moduleProgress.findIndex(mp => mp.module && mp.module._id.toString() === currentModuleId);
@@ -587,6 +601,32 @@ router.put('/:username/password', async (req, res) => {
         await user.save();
 
         res.json({ message: 'Password changed successfully' });
+    } catch (err) {
+        res.status(500).json({ message: err.message });
+    }
+});
+
+// @route   POST /api/user/save-notes
+// @desc    Save lesson notes for a user
+router.post('/save-notes', async (req, res) => {
+    try {
+        const { username, lessonId, notes } = req.body;
+
+        if (!username || !lessonId) {
+            return res.status(400).json({ message: 'Username and lessonId required' });
+        }
+
+        const user = await User.findOne({ username });
+        if (!user) return res.status(404).json({ message: 'User not found' });
+
+        if (!user.lessonNotes) {
+            user.lessonNotes = new Map();
+        }
+
+        user.lessonNotes.set(lessonId, notes);
+        await user.save();
+
+        res.json({ message: 'Notes saved successfully', notes });
     } catch (err) {
         res.status(500).json({ message: err.message });
     }

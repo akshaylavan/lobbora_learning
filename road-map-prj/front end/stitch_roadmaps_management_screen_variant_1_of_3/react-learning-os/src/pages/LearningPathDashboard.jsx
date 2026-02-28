@@ -216,16 +216,16 @@ export default function LearningPathDashboard() {
                                                         <button
                                                             key={oIdx}
                                                             onClick={() => setQuizAnswers(prev => ({ ...prev, [qIdx]: opt }))}
-                                                            className={`w-full text-left px-4 py-3 rounded-lg transition-all flex items-center gap-3
+                                                            className={`w-full text-left px-4 py-3 rounded-lg transition-all flex items-center gap-4
                                                             ${quizAnswers[qIdx] === opt
                                                                     ? 'bg-white text-indigo-900 font-semibold shadow-lg'
                                                                     : 'bg-indigo-900/30 hover:bg-indigo-800/50 text-indigo-100'
                                                                 }`}
                                                         >
-                                                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0
-                                                                ${quizAnswers[qIdx] === opt ? 'border-indigo-600' : 'border-indigo-300/50'}
+                                                            <div className={`w-6 h-6 rounded flex items-center justify-center shrink-0 font-bold
+                                                                ${quizAnswers[qIdx] === opt ? 'bg-indigo-600 text-white' : 'bg-white/20 text-white'}
                                                             `}>
-                                                                {quizAnswers[qIdx] === opt && <div className="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>}
+                                                                {String.fromCharCode(65 + oIdx)}
                                                             </div>
                                                             {opt}
                                                         </button>

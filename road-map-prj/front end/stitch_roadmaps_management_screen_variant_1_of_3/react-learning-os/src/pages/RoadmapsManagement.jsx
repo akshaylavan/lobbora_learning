@@ -842,6 +842,128 @@ export default function RoadmapsManagement() {
                                 </div>
                             </div>
 
+                            {/* Discord Roles Links (Dynamic) */}
+                            <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
+                                <label className="block text-xs font-bold uppercase text-[#5865F2] mb-3 flex items-center gap-1">
+                                    <span className="material-icons-round text-sm">forum</span> Discord Role Links
+                                </label>
+                                <div className="space-y-3 pl-2 border-l-2 border-[#5865F2]/20">
+                                    {(editingModule.discordRoles && Array.isArray(editingModule.discordRoles)) && editingModule.discordRoles.map((role, index) => (
+                                        <div key={index} className="flex gap-2 items-center bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
+                                            <input
+                                                type="text"
+                                                placeholder="Role (e.g. Student)"
+                                                className="w-1/3 px-3 py-1.5 rounded bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-sm focus:ring-1 focus:ring-[#5865F2] outline-none"
+                                                value={role.roleName || ''}
+                                                onChange={e => {
+                                                    const newRoles = [...(editingModule.discordRoles || [])];
+                                                    newRoles[index] = { ...role, roleName: e.target.value };
+                                                    setEditingModule({ ...editingModule, discordRoles: newRoles });
+                                                }}
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="https://discord.gg/..."
+                                                className="flex-1 px-3 py-1.5 rounded bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-sm focus:ring-1 focus:ring-[#5865F2] outline-none"
+                                                value={role.link || ''}
+                                                onChange={e => {
+                                                    const newRoles = [...(editingModule.discordRoles || [])];
+                                                    newRoles[index] = { ...role, link: e.target.value };
+                                                    setEditingModule({ ...editingModule, discordRoles: newRoles });
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const newRoles = editingModule.discordRoles.filter((_, i) => i !== index);
+                                                    setEditingModule({ ...editingModule, discordRoles: newRoles });
+                                                }}
+                                                className="p-1.5 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg"
+                                            >
+                                                <span className="material-icons-round text-base">delete</span>
+                                            </button>
+                                        </div>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditingModule({
+                                            ...editingModule,
+                                            discordRoles: [...(Array.isArray(editingModule.discordRoles) ? editingModule.discordRoles : []), { roleName: '', link: '' }]
+                                        })}
+                                        className="px-3 py-1 text-xs font-bold text-[#5865F2] hover:bg-[#5865F2]/10 rounded-lg border border-transparent hover:border-[#5865F2]/20 transition-colors"
+                                    >
+                                        + Add Role
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Syntax References Links (Dynamic) */}
+                            <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
+                                <label className="block text-xs font-bold uppercase text-teal-600 dark:text-teal-400 mb-3 flex items-center gap-1">
+                                    <span className="material-icons-round text-sm">code</span> Syntax References
+                                </label>
+                                <div className="space-y-3 pl-2 border-l-2 border-teal-500/20">
+                                    {(editingModule.syntaxReferences && Array.isArray(editingModule.syntaxReferences)) && editingModule.syntaxReferences.map((ref, index) => (
+                                        <div key={index} className="flex gap-2 items-center bg-slate-50 dark:bg-slate-900/50 p-2 rounded-lg border border-gray-100 dark:border-slate-700">
+                                            <input
+                                                type="text"
+                                                placeholder="Title (e.g. Official Docs)"
+                                                className="w-1/4 px-3 py-1.5 rounded bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-sm focus:ring-1 focus:ring-teal-500 outline-none"
+                                                value={ref.title || ''}
+                                                onChange={e => {
+                                                    const newRefs = [...(editingModule.syntaxReferences || [])];
+                                                    newRefs[index] = { ...ref, title: e.target.value };
+                                                    setEditingModule({ ...editingModule, syntaxReferences: newRefs });
+                                                }}
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="Link URL"
+                                                className="flex-1 px-3 py-1.5 rounded bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-sm focus:ring-1 focus:ring-teal-500 outline-none"
+                                                value={ref.link || ''}
+                                                onChange={e => {
+                                                    const newRefs = [...(editingModule.syntaxReferences || [])];
+                                                    newRefs[index] = { ...ref, link: e.target.value };
+                                                    setEditingModule({ ...editingModule, syntaxReferences: newRefs });
+                                                }}
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="Icon HTML (Optional)"
+                                                title="Optional manual letter, initials, or material icon name"
+                                                className="w-1/4 px-3 py-1.5 rounded bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-sm focus:ring-1 focus:ring-teal-500 outline-none"
+                                                value={ref.icon || ''}
+                                                onChange={e => {
+                                                    const newRefs = [...(editingModule.syntaxReferences || [])];
+                                                    newRefs[index] = { ...ref, icon: e.target.value };
+                                                    setEditingModule({ ...editingModule, syntaxReferences: newRefs });
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const newRefs = editingModule.syntaxReferences.filter((_, i) => i !== index);
+                                                    setEditingModule({ ...editingModule, syntaxReferences: newRefs });
+                                                }}
+                                                className="p-1.5 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg"
+                                            >
+                                                <span className="material-icons-round text-base">delete</span>
+                                            </button>
+                                        </div>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => setEditingModule({
+                                            ...editingModule,
+                                            syntaxReferences: [...(Array.isArray(editingModule.syntaxReferences) ? editingModule.syntaxReferences : []), { title: '', link: '', icon: '' }]
+                                        })}
+                                        className="px-3 py-1 text-xs font-bold text-teal-600 hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-900/30 rounded-lg border border-transparent hover:border-teal-200 dark:hover:border-teal-700/50 transition-colors"
+                                    >
+                                        + Add Reference
+                                    </button>
+                                </div>
+                            </div>
+
                             <div className="flex justify-end gap-3 mt-8 pt-4 border-t border-slate-100 dark:border-slate-700">
                                 <button
                                     type="button"

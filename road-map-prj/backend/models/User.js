@@ -166,6 +166,11 @@ const UserSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Post'
     }],
+    lessonNotes: {
+        type: Map,
+        of: String,
+        default: {}
+    },
 
     createdAt: { type: Date, default: Date.now }
 });
