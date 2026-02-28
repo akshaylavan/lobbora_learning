@@ -1,6 +1,8 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function ModuleDetails() {
     const navigate = useNavigate();
@@ -12,6 +14,9 @@ export default function ModuleDetails() {
     const [error, setError] = useState(null);
     const [nextLessonId, setNextLessonId] = useState(null);
     const [isLocked, setIsLocked] = useState(false);
+    const [completedLessonIds, setCompletedLessonIds] = useState([]);
+    const [completedLessonsCount, setCompletedLessonsCount] = useState(0);
+    const [progressPercentage, setProgressPercentage] = useState(0);
 
     useEffect(() => {
         const fetchModuleAndProgress = async () => {
@@ -46,6 +51,11 @@ export default function ModuleDetails() {
                                             setIsLocked(true);
                                         }
                                         if (modProg.completedLessons) {
+                                            setCompletedLessonIds(modProg.completedLessons);
+                                            setCompletedLessonsCount(modProg.completedLessons.length);
+                                            const total = modData.curriculum?.length || 1;
+                                            setProgressPercentage(Math.round((modProg.completedLessons.length / total) * 100));
+
                                             // Find first lesson NOT in completedLessons
                                             const firstIncomplete = modData.curriculum.find(l => !modProg.completedLessons.includes(l._id));
                                             if (firstIncomplete) {
@@ -81,7 +91,7 @@ export default function ModuleDetails() {
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </div>
         );
     }
@@ -203,12 +213,15 @@ export default function ModuleDetails() {
                                     {importantTopicsExpanded && (
                                         <div className="px-5 pb-5 pt-2 border-t border-slate-50 dark:border-slate-800/50">
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                                                {module.curriculum && module.curriculum.map((topic, index) => (
-                                                    <div key={index} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 py-1">
-                                                        <span className={`material-icons-round text-sm ${topic.completed ? 'text-green-500' : 'text-slate-300'}`}>check_circle</span>
-                                                        {topic.title}
-                                                    </div>
-                                                ))}
+                                                {module.curriculum && module.curriculum.map((topic, index) => {
+                                                    const isCompleted = completedLessonIds.includes(topic._id);
+                                                    return (
+                                                        <div key={index} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 py-1">
+                                                            <span className={`material-icons-round text-sm ${isCompleted ? 'text-green-500' : 'text-slate-300'}`}>check_circle</span>
+                                                            {topic.title}
+                                                        </div>
+                                                    );
+                                                })}
                                             </div>
                                         </div>
                                     )}
@@ -290,12 +303,12 @@ export default function ModuleDetails() {
                         <div className="bg-surface-light dark:bg-surface-dark p-6 rounded-3xl shadow-soft border border-slate-100 dark:border-slate-700">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="font-bold text-slate-900 dark:text-white text-lg">Your Progress</h3>
-                                <span className="text-primary font-extrabold text-xl">{module.progress}%</span>
+                                <span className="text-primary font-extrabold text-xl">{progressPercentage}%</span>
                             </div>
                             <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-3 mb-3 overflow-hidden">
-                                <div className="bg-primary h-3 rounded-full shadow-[0_0_10px_rgba(79,70,229,0.4)]" style={{ width: `${module.progress}%` }}></div>
+                                <div className="bg-primary h-3 rounded-full shadow-[0_0_10px_rgba(79,70,229,0.4)]" style={{ width: `${progressPercentage}%` }}></div>
                             </div>
-                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 text-right">{module.completedLessons} of {module.totalLessons} sub-modules completed</p>
+                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 text-right">{completedLessonsCount} of {module.curriculum?.length || 0} sub-modules completed</p>
                         </div>
 
                         {/* Stats Cards */}
@@ -349,7 +362,7 @@ export default function ModuleDetails() {
 
                 {/* Footer */}
                 <div className="mt-8 text-center text-xs font-medium text-slate-400 dark:text-slate-600 pb-8">
-                    © 2024 Learning OS. All rights reserved.
+                    © 2024 Labbora. All rights reserved.
                 </div>
             </div>
         </main>

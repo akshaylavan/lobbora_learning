@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function PathQuizScreen() {
     const { enrollmentId } = useParams();
@@ -47,7 +49,8 @@ export default function PathQuizScreen() {
         // Ensure all questions are answered
         const allAnswered = quizData.questions.every((_, idx) => answers[idx]);
         if (!allAnswered) {
-            alert("Please answer all questions before submitting.");
+            console.error("Please answer all questions before submitting.");
+            return;
             return;
         }
 
@@ -71,7 +74,7 @@ export default function PathQuizScreen() {
                 // Also update the local quiz data to show correct answers
                 setQuizData(data.quiz);
             } else {
-                alert("Failed to submit quiz.");
+                console.error("Failed to submit quiz.");
             }
         } catch (err) {
             console.error("Submit failed", err);
@@ -91,7 +94,7 @@ export default function PathQuizScreen() {
                 // Reload the page to fetch the new quiz
                 window.location.reload();
             } else {
-                alert("Failed to reset quiz.");
+                console.error("Failed to reset quiz.");
             }
         } catch (err) {
             console.error("Retake failed", err);
@@ -103,7 +106,7 @@ export default function PathQuizScreen() {
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center bg-gray-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </div>
         );
     }

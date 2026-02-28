@@ -54,7 +54,7 @@ export default function Navbar() {
                             <span className="material-icons-round text-primary">school</span>
                         </div>
                         <span className="font-bold text-xl tracking-tight text-slate-900 dark:text-white">
-                            Learning OS
+                            Labbora
                         </span>
                     </Link>
 

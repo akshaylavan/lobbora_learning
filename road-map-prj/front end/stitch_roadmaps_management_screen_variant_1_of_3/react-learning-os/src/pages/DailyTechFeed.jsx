@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 const API_KEY = '8db13ebea2905e24e4148812201f051d';
 // Fetch more initially to allow "refresh" to show new cached items
@@ -234,7 +236,7 @@ export default function DailyTechFeed() {
 
     const toggleBookmark = async (article) => {
         if (!user?.username) {
-            alert("Please sign in to bookmark articles.");
+            console.warn("Please sign in to bookmark articles.");
             return;
         }
 
@@ -261,7 +263,7 @@ export default function DailyTechFeed() {
         } catch (err) {
             console.error(err);
             // Revert on error could go here
-            alert("Failed to update bookmark.");
+            console.error("Failed to update bookmark.");
         }
     };
 
@@ -269,7 +271,7 @@ export default function DailyTechFeed() {
         return (
             <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex justify-center items-center h-[50vh]">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                    <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                     <p className="text-slate-500 animate-pulse">Syncing Global Tech Feed...</p>
                 </div>
             </main>

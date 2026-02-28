@@ -11,6 +11,7 @@ export default function EventsCalendar() {
     const [searchQuery, setSearchQuery] = useState('');
     const [filterDate, setFilterDate] = useState('All');
     const [loading, setLoading] = useState(true);
+    const [showFilterMenu, setShowFilterMenu] = useState(false);
 
     // Modal State
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -146,9 +147,9 @@ export default function EventsCalendar() {
             if (res.ok) {
                 resetModal();
                 fetchEvents();
-                alert(isEditing ? "Event updated successfully!" : "Event created successfully!");
+                console.log(isEditing ? "Event updated successfully!" : "Event created successfully!");
             } else {
-                alert("Failed to save event.");
+                console.error("Failed to save event.");
             }
         } catch (err) {
             console.error(err);
@@ -205,7 +206,7 @@ export default function EventsCalendar() {
                 });
 
                 if (response.ok) {
-                    alert("Event added to your Google Calendar!");
+                    console.log("Event added to your Google Calendar!");
                 } else {
                     // Fallback if token expired or other error, though 401 should trigger re-auth flow ideally
                     const data = await response.json();
@@ -380,46 +381,59 @@ export default function EventsCalendar() {
 
                     {/* Filters */}
                     {/* Filters & Search */}
-                    <div className="flex flex-col gap-4">
-                        {/* Search Bar */}
-                        <div className="relative w-full">
-                            <span className="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
-                            <input
-                                type="text"
-                                placeholder="Search events..."
-                                className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary/50 outline-none transition-all"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
+                    <div className="flex flex-col gap-4 relative">
+                        <div className="flex items-center gap-3">
+                            {/* Search Bar */}
+                            <div className="relative flex-grow">
+                                <span className="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                                <input
+                                    type="text"
+                                    placeholder="Search events..."
+                                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary/50 outline-none transition-all"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
 
-                        {/* Filter Controls */}
-                        <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide">
-                            {/* Date Filter Dropdown */}
-                            <select
-                                value={filterDate}
-                                onChange={(e) => setFilterDate(e.target.value)}
-                                className="px-4 py-2 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary/50 outline-none cursor-pointer"
-                            >
-                                <option value="Upcoming">Upcoming</option>
-                                <option value="Past">Past</option>
-                                <option value="All">All Dates</option>
-                            </select>
+                            {/* Filter Dropdown Toggle */}
+                            <div className="relative">
+                                <button
+                                    onClick={() => setShowFilterMenu(!showFilterMenu)}
+                                    className={`p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors flex items-center justify-center ${showFilterMenu ? 'ring-2 ring-primary/50' : ''}`}
+                                    title="Filter Events"
+                                >
+                                    <span className="material-icons-round">filter_list</span>
+                                </button>
 
-                            {/* Divider */}
-                            <div className="h-6 w-px bg-slate-300 dark:bg-slate-700 mx-1"></div>
+                                {/* Context Menu */}
+                                {showFilterMenu && (
+                                    <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 z-50 p-4 animate-fadeIn">
+                                        <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Timeframe</h4>
+                                        <select
+                                            value={filterDate}
+                                            onChange={(e) => setFilterDate(e.target.value)}
+                                            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary/50 outline-none cursor-pointer mb-4"
+                                        >
+                                            <option value="Upcoming">Upcoming</option>
+                                            <option value="Past">Past</option>
+                                            <option value="All">All Dates</option>
+                                        </select>
 
-                            {/* Category Filter Chips */}
-                            <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-                                {['all', 'Registered', 'Workshop', 'Hackathon', 'Podcast', 'Meetup', 'Webinar'].map(filter => (
-                                    <button
-                                        key={filter}
-                                        onClick={() => setActiveFilter(filter)}
-                                        className={`px-4 py-2 text-sm font-medium rounded-full shadow-md whitespace-nowrap ${activeFilter === filter ? 'bg-gray-900 dark:bg-white text-white dark:text-gray-900' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-text-muted-light dark:text-text-muted-dark hover:text-text-light dark:hover:text-text-dark'} transition-colors`}
-                                    >
-                                        {filter === 'all' ? 'All Events' : (filter === 'Registered' ? 'My Registrations' : filter + 's')}
-                                    </button>
-                                ))}
+                                        <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Category</h4>
+                                        <div className="flex flex-col gap-1">
+                                            {['all', 'Registered', 'Workshop', 'Hackathon', 'Podcast', 'Meetup', 'Webinar'].map(filter => (
+                                                <button
+                                                    key={filter}
+                                                    onClick={() => { setActiveFilter(filter); setShowFilterMenu(false); }}
+                                                    className={`text-left px-3 py-2 text-sm rounded-lg transition-colors flex justify-between items-center ${activeFilter === filter ? 'bg-primary/10 text-primary font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}
+                                                >
+                                                    <span>{filter === 'all' ? 'All Events' : (filter === 'Registered' ? 'My Registrations' : filter + 's')}</span>
+                                                    {activeFilter === filter && <span className="material-icons-round text-sm text-primary">check</span>}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

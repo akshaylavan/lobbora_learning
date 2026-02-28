@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function ProfileManagement() {
     const { user, updateUser } = useAuth();
@@ -171,7 +173,7 @@ export default function ProfileManagement() {
     if (loading) {
         return (
             <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </div>
         );
     }
@@ -315,7 +317,7 @@ export default function ProfileManagement() {
                                 >
                                     {saving ? (
                                         <>
-                                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                            <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                                             Saving...
                                         </>
                                     ) : (
@@ -475,7 +477,7 @@ export default function ProfileManagement() {
                                 >
                                     {saving ? (
                                         <>
-                                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                            <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                                             Saving...
                                         </>
                                     ) : (
@@ -558,7 +560,7 @@ export default function ProfileManagement() {
                                 >
                                     {saving ? (
                                         <>
-                                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                                            <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                                             Changing Password...
                                         </>
                                     ) : (

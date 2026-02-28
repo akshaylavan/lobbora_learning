@@ -138,7 +138,7 @@ export default function GoogleCalendarWidget() {
 
     const handleSyncWithGoogle = async () => {
         if (!user?.email) {
-            alert('Please add your email to your profile to sync with Google Calendar');
+            console.warn('Please add your email to your profile to sync with Google Calendar');
             return;
         }
 

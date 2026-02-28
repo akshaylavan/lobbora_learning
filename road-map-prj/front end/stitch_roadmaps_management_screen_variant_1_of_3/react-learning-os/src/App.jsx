@@ -32,6 +32,8 @@ import WelcomePage from './pages/WelcomePage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import StudentLoginPage from './pages/StudentLoginPage';
 import AdminDashboard from './pages/AdminDashboard';
+import logo from './assets/Lobbora Logo .svg';
+
 
 // Protected Route Component
 const ProtectedRoute = ({ children, adminOnly = false }) => {
@@ -39,7 +41,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   const location = useLocation();
 
   if (loading) {
-    return <div className="flex h-screen items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div></div>;
+    return <div className="flex h-screen items-center justify-center"><img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" /></div>;
   }
 
   if (!isAuthenticated) {

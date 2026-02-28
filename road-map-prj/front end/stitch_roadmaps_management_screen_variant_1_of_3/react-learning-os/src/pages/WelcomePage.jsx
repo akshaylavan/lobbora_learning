@@ -1,69 +1,107 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const WelcomePage = () => {
     const navigate = useNavigate();
+    const [clickCount, setClickCount] = useState(0);
+
+    const handleLogoClick = () => {
+        const newCount = clickCount + 1;
+        setClickCount(newCount);
+        if (newCount >= 10) {
+            navigate('/admin/login');
+        }
+    };
 
     return (
-        <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
-            {/* Background Elements */}
-            <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-500/20 rounded-full blur-[100px]" />
-                <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[100px]" />
-            </div>
+        <div className="min-h-screen bg-[#0A0A0B] flex flex-col md:flex-row font-sans text-slate-300 relative overflow-hidden">
+            {/* Ambient background effects matching login pages */}
+            <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[128px] pointer-events-none" />
+            <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[128px] pointer-events-none" />
 
-            <div className="max-w-4xl w-full relative z-10">
-                <div className="text-center mb-16">
-                    <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 tracking-tight">
-                        Welcome to <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-purple-400">Lobbora</span>
+            {/* Left Column: Information & About */}
+            <div className="flex-1 p-10 md:p-20 flex flex-col justify-center relative z-10 border-r border-white/5 animate-[fadeInLeft_0.8s_ease-out]">
+
+                <div className="max-w-2xl mx-auto md:mx-0 w-full z-10">
+                    <h1
+                        className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-6 leading-tight tracking-tight cursor-default"
+                        onClick={handleLogoClick}
+                        title="Welcome to Labbora"
+                    >
+                        Empower Your Learning Journey with <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-blue-400">Labbora</span>
                     </h1>
-                    <p className="text-xl text-slate-400 max-w-2xl mx-auto">
-                        Your premier platform for interactive learning roadmaps and community collaboration. Choose your portal to get started.
+                    <p className="text-lg md:text-xl text-slate-400 mb-12 leading-relaxed">
+                        Experience a premium, interactive approach to education. Labbora provides personalized roadmaps, community-driven projects, and comprehensive modules designed to accelerate your career growth and mastery.
                     </p>
-                </div>
 
-                <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-                    {/* Admin/Staff Card */}
-                    <div
-                        onClick={() => navigate('/admin/login')}
-                        className="group relative bg-slate-800/50 backdrop-blur-xl border border-slate-700 rounded-2xl p-8 hover:bg-slate-800/80 transition-all duration-300 cursor-pointer hover:border-indigo-500/50 hover:shadow-2xl hover:shadow-indigo-500/20"
-                    >
-                        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl" />
-                        <div className="relative">
-                            <div className="w-14 h-14 bg-indigo-500/20 rounded-xl flex items-center justify-center mb-6 text-indigo-400 group-hover:scale-110 transition-transform">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-shield-check"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="m9 12 2 2 4-4" /></svg>
+                    <div className="grid sm:grid-cols-2 gap-8">
+                        <div className="flex items-start gap-4">
+                            <div className="w-14 h-14 rounded-2xl bg-purple-500/10 flex-shrink-0 flex items-center justify-center text-purple-400 border border-purple-500/20 shadow-lg shadow-purple-500/10">
+                                <span className="material-icons-round text-3xl">route</span>
                             </div>
-                            <h2 className="text-2xl font-bold text-white mb-3">Admin & Staff</h2>
-                            <p className="text-slate-400">Access the command center, manage roadmaps, and oversee student progress.</p>
-                            <div className="mt-6 flex items-center text-indigo-400 font-medium group-hover:translate-x-2 transition-transform">
-                                Enter Portal <span className="ml-2">→</span>
+                            <div>
+                                <h3 className="font-bold text-white text-lg mb-1">Structured Paths</h3>
+                                <p className="text-slate-400 text-sm leading-relaxed">Clear goals, milestones, and step-by-step interactive roadmaps to guide you.</p>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-4">
+                            <div className="w-14 h-14 rounded-2xl bg-blue-500/10 flex-shrink-0 flex items-center justify-center text-blue-400 border border-blue-500/20 shadow-lg shadow-blue-500/10">
+                                <span className="material-icons-round text-3xl">group</span>
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-white text-lg mb-1">Community Hub</h3>
+                                <p className="text-slate-400 text-sm leading-relaxed">Collaborate, share solutions, and learn alongside peers in real-time.</p>
                             </div>
                         </div>
                     </div>
-
-                    {/* Student Card */}
-                    <div
-                        onClick={() => navigate('/login')}
-                        className="group relative bg-slate-800/50 backdrop-blur-xl border border-slate-700 rounded-2xl p-8 hover:bg-slate-800/80 transition-all duration-300 cursor-pointer hover:border-purple-500/50 hover:shadow-2xl hover:shadow-purple-500/20"
-                    >
-                        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl" />
-                        <div className="relative">
-                            <div className="w-14 h-14 bg-purple-500/20 rounded-xl flex items-center justify-center mb-6 text-purple-400 group-hover:scale-110 transition-transform">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-graduation-cap"><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 9 3 12 0v-5" /></svg>
-                            </div>
-                            <h2 className="text-2xl font-bold text-white mb-3">Students</h2>
-                            <p className="text-slate-400">Access your learning paths, track progress, and join the community.</p>
-                            <div className="mt-6 flex items-center text-purple-400 font-medium group-hover:translate-x-2 transition-transform">
-                                Start Learning <span className="ml-2">→</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="mt-12 text-center text-slate-500 text-sm">
-                    &copy; {new Date().getFullYear()} Lobbora Learning OS. All rights reserved.
                 </div>
             </div>
+
+            {/* Right Column: Login Portal */}
+            <div className="flex-1 p-10 flex items-center justify-center relative z-10">
+                <div className="max-w-md w-full relative bg-black/40 backdrop-blur-xl border border-white/5 rounded-3xl p-10 md:p-14 shadow-2xl animate-[fadeInUp_0.8s_ease-out]">
+
+                    <div className="text-center mb-10">
+                        {/* Removed icon as requested */}
+                        <h2 className="text-3xl font-bold text-white mb-2">
+                            Welcome Back
+                        </h2>
+                        <p className="text-slate-400 text-sm">
+                            Access your student dashboard and resume where you left off.
+                        </p>
+                    </div>
+
+                    {/* Neat Student Login Button */}
+                    <button
+                        onClick={() => navigate('/login')}
+                        className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold rounded-xl py-4 flex items-center justify-center transition-all shadow-lg shadow-purple-500/25 active:scale-[0.98] group"
+                    >
+                        <span className="text-lg group-hover:-translate-y-0.5 transition-transform flex items-center gap-2">
+                            Go to Student Login <span className="material-icons-round text-xl">arrow_right_alt</span>
+                        </span>
+                    </button>
+
+                    <div className="mt-12 text-center border-t border-white/5 pt-6 text-slate-500 text-xs font-medium uppercase tracking-wider">
+                        &copy; {new Date().getFullYear()} Labbora
+                    </div>
+                </div>
+            </div>
+
+            <style dangerouslySetInnerHTML={{
+                __html: `
+                @keyframes fadeInUp {
+                    from { opacity: 0; transform: translateY(20px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                @keyframes fadeInLeft {
+                    from { opacity: 0; transform: translateX(-20px); }
+                    to { opacity: 1; transform: translateX(0); }
+                }
+                @keyframes float {
+                    0%, 100% { transform: translateY(0); }
+                    50% { transform: translateY(-8px); }
+                }
+            `}} />
         </div>
     );
 };

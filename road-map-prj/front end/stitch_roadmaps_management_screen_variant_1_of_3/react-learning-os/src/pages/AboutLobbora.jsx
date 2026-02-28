@@ -9,7 +9,7 @@ export default function AboutLobbora() {
                         <span>Our Story</span>
                     </div>
                     <h1 className="text-4xl md:text-6xl font-black tracking-tight text-gray-900 dark:text-white mb-6 leading-tight">
-                        About Learning OS
+                        About Labbora
                     </h1>
                     <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
                         The Operating System for your Learning Journey. We bring order to the chaos of modern knowledge management.
@@ -25,9 +25,9 @@ export default function AboutLobbora() {
                                 <span className="material-icons-outlined text-primary text-3xl">psychology</span>
                             </div>
                             <div className="flex-1">
-                                <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">What is Learning OS?</h2>
+                                <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">What is Labbora?</h2>
                                 <p className="text-gray-600 dark:text-gray-300 leading-relaxed text-lg">
-                                    Learning OS is a comprehensive ecosystem designed for managing knowledge in the digital age. We provide the essential tools to organize, track, and master your learning journey amidst a cluttered digital world. Think of it as the central nervous system for everything you learn, read, and want to achieve.
+                                    Labbora is a comprehensive ecosystem designed for managing knowledge in the digital age. We provide the essential tools to organize, track, and master your learning journey amidst a cluttered digital world. Think of it as the central nervous system for everything you learn, read, and want to achieve.
                                 </p>
                             </div>
                         </div>
@@ -40,7 +40,7 @@ export default function AboutLobbora() {
                                 <span className="material-icons-outlined text-purple-600 text-3xl">lightbulb</span>
                             </div>
                             <div className="flex-1">
-                                <h2 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Why We Built Learning OS</h2>
+                                <h2 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Why We Built Labbora</h2>
                                 <p className="text-gray-600 dark:text-gray-300 mb-6">We identified critical gaps in the modern learning landscape that were hindering true progress.</p>
                                 <ul className="space-y-4">
                                     <li className="flex items-start gap-3">

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function RoadmapsManagement() {
     const navigate = useNavigate();
@@ -84,7 +86,7 @@ export default function RoadmapsManagement() {
             if (response.ok) {
                 setRoadmaps(roadmaps.filter(r => r._id !== id));
             } else {
-                alert("Failed to delete roadmap");
+                console.error("Failed to delete roadmap");
             }
         } catch (err) {
             console.error("Error deleting roadmap:", err);
@@ -118,7 +120,7 @@ export default function RoadmapsManagement() {
                 setRoadmaps(roadmaps.map(r => r._id === updated._id ? updated : r));
                 setEditingRoadmap(null);
             } else {
-                alert("Failed to update roadmap");
+                console.error("Failed to update roadmap");
             }
         } catch (err) {
             console.error("Error updating roadmap:", err);
@@ -141,7 +143,7 @@ export default function RoadmapsManagement() {
                 setModules(modules.map(m => m._id === updated._id ? updated : m));
                 setEditingModule(null); // Close modal
             } else {
-                alert("Failed to update module");
+                console.error("Failed to update module");
             }
         } catch (err) {
             console.error("Error updating module:", err);
@@ -155,7 +157,8 @@ export default function RoadmapsManagement() {
 
         // Validation
         if (isModule && !newRoadmapData.id) {
-            alert("Module ID is required");
+            console.error("Module ID is required");
+            return;
             return;
         }
 
@@ -177,7 +180,7 @@ export default function RoadmapsManagement() {
                 setNewRoadmapData({ title: '', description: '', id: '' });
             } else {
                 const err = await response.json();
-                alert(`Failed to create: ${err.message}`);
+                console.error(`Failed to create: ${err.message}`);
             }
         } catch (err) {
             console.error("Error creating item:", err);
@@ -220,7 +223,7 @@ export default function RoadmapsManagement() {
     if (loading) {
         return (
             <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex justify-center items-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </main>
         );
     }

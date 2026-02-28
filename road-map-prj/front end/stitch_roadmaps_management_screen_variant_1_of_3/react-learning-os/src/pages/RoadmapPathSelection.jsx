@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function RoadmapPathSelection() {
     const navigate = useNavigate();
@@ -112,7 +114,7 @@ export default function RoadmapPathSelection() {
                 setEditingPack(null);
                 setIsCreatingPack(false);
             } else {
-                alert("Failed to save plan");
+                console.error("Failed to save plan");
             }
         } catch (err) {
             console.error(err);
@@ -177,7 +179,7 @@ export default function RoadmapPathSelection() {
                 // Actually useEffect dependency `user?.username` won't change.
                 // So state reset is important.
             } else {
-                alert("Failed to reset enrollment");
+                console.error("Failed to reset enrollment");
             }
         } catch (err) {
             console.error("Reset failed", err);
@@ -187,7 +189,7 @@ export default function RoadmapPathSelection() {
     if (loading) {
         return (
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </main>
         );
     }
@@ -241,16 +243,7 @@ export default function RoadmapPathSelection() {
                                     <span className="material-icons-round text-lg">add_circle</span>
                                     Add Path
                                 </button>
-                                <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
-                                    <button className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-700 rounded-lg shadow-sm text-sm font-medium">
-                                        <span className="material-icons-round text-base">visibility</span>
-                                        All Features
-                                    </button>
-                                    <button className="flex items-center gap-2 px-4 py-2 text-muted-light dark:text-muted-dark hover:text-primary rounded-lg text-sm font-medium">
-                                        <span className="material-icons-round text-base">difference</span>
-                                        Differences Only
-                                    </button>
-                                </div>
+
                             </>
                         )}
 
@@ -307,32 +300,32 @@ export default function RoadmapPathSelection() {
                             )}
 
                             {user?.role === 'admin' && (
-                                <div className="absolute top-2 right-2 flex gap-1 z-20">
+                                <div className="absolute top-3 right-3 flex gap-2 z-20">
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setEditingPack(pack);
                                             setIsCreatingPack(false);
                                         }}
-                                        className="p-1.5 bg-white/80 dark:bg-slate-800/80 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-white shadow-sm transition-all"
+                                        className="p-2 bg-white dark:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-200 hover:text-blue-600 hover:bg-gray-100 dark:hover:bg-slate-600 shadow-md transition-all border border-gray-200 dark:border-slate-600"
                                         title="Edit Plan"
                                     >
-                                        <span className="material-icons-round text-sm">edit</span>
+                                        <span className="material-icons-round text-base">edit</span>
                                     </button>
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleDeletePack(pack._id);
                                         }}
-                                        className="p-1.5 bg-white/80 dark:bg-slate-800/80 rounded-lg text-slate-400 hover:text-red-500 hover:bg-white shadow-sm transition-all"
+                                        className="p-2 bg-white dark:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-200 hover:text-red-600 hover:bg-gray-100 dark:hover:bg-slate-600 shadow-md transition-all border border-gray-200 dark:border-slate-600"
                                         title="Delete Plan"
                                     >
-                                        <span className="material-icons-round text-sm">delete</span>
+                                        <span className="material-icons-round text-base">delete</span>
                                     </button>
                                 </div>
                             )}
 
-                            <div className="mb-6">
+                            <div className="mb-6 mt-8">
                                 <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2 flex justify-between">
                                     <span>{pack.level || "Standard"}</span>
                                     <span className={isRecommended ? 'text-primary' : 'text-gray-400'}>
@@ -531,7 +524,7 @@ export default function RoadmapPathSelection() {
                                                             navigate(`/work-path/${roadmap._id}/${activePack._id}`);
                                                         } else {
                                                             const errorData = await res.json();
-                                                            alert(errorData.message || "Enrollment failed.");
+                                                            console.error(errorData.message || "Enrollment failed.");
                                                         }
                                                     }
                                                 } catch (err) {

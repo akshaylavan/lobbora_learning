@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import ImageCropperModal from '../components/ImageCropperModal';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function ProfilePage() {
     const { user, updateUser } = useAuth();
@@ -246,7 +248,7 @@ export default function ProfilePage() {
     if (loading) {
         return (
             <div className="flex h-screen items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </div>
         );
     }
@@ -285,7 +287,7 @@ export default function ProfilePage() {
                         </div>
                         {uploading && (
                             <div className="absolute inset-0 flex items-center justify-center bg-black/70 rounded-full">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+                                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                             </div>
                         )}
                     </div>

@@ -84,17 +84,6 @@ export default function RoadmapWorkPath() {
                     </div>
                 </div>
 
-                <div className="mt-8">
-                    <button
-                        className="px-8 py-3 bg-primary hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-primary/30 transition-all flex items-center gap-2 mx-auto"
-                        onClick={() => {
-                            document.getElementById('modules-list').scrollIntoView({ behavior: 'smooth' });
-                        }}
-                    >
-                        <span className="material-icons-round">play_arrow</span>
-                        Proceed to Work Path
-                    </button>
-                </div>
             </div>
 
             {/* Modules List */}

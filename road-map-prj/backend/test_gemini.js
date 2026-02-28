@@ -6,7 +6,7 @@ async function testGemini() {
     const lessonTitles = ["HTML Basics", "CSS Fundamentals", "JavaScript Intro"];
 
     const API_KEY = process.env.GEMINI_API_KEY;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
 
     const prompt = `Generate exactly 30 multiple choice quiz questions about "${topic}" at a "${level}" level.
     The quiz should cover the following topics/lessons: ${lessonTitles.join(', ')}.

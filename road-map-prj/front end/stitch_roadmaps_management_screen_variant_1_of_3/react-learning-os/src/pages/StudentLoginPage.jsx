@@ -13,19 +13,20 @@ const StudentLoginPage = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
 
         if (isLogin) {
-            const result = login(formData.username, formData.password, 'student');
+            const result = await login(formData.username, formData.password, 'student');
             if (!result.success) setError(result.message);
         } else {
             if (!formData.username || !formData.password) {
                 setError("All fields required");
                 return;
             }
-            signup(formData);
+            const result = await signup(formData);
+            if (!result.success) setError(result.message);
         }
     };
 

@@ -31,13 +31,18 @@ router.post('/signup', async (req, res) => {
 
         await user.save();
 
-        res.json({
-            success: true,
-            user: {
-                username: user.username,
-                role: user.role,
-                name: user.name
+        req.login(user, (err) => {
+            if (err) {
+                return res.status(500).json({ success: false, message: 'Session setup failed' });
             }
+            res.json({
+                success: true,
+                user: {
+                    username: user.username,
+                    role: user.role,
+                    name: user.name
+                }
+            });
         });
     } catch (err) {
         console.error(err.message);
@@ -69,21 +74,28 @@ router.post('/login', async (req, res) => {
 
         // Role check if specified
         if (role && user.role !== role) {
-            // Special case: Admin login page allowing student login
             // If they try to login as admin but are a student, fail.
-            // If they try to login as student but are an admin? Typically admin can do anything, but for strict UI flow:
             if (role === 'admin' && user.role !== 'admin') {
                 return res.status(403).json({ success: false, message: 'Access Denied: Not an Admin' });
             }
+            // If they try to login as student but are an admin, fail.
+            if (role === 'student' && user.role === 'admin') {
+                return res.status(403).json({ success: false, message: 'Access Denied: Please use Admin Login portal' });
+            }
         }
 
-        res.json({
-            success: true,
-            user: {
-                username: user.username,
-                role: user.role,
-                name: user.name
+        req.login(user, (err) => {
+            if (err) {
+                return res.status(500).json({ success: false, message: 'Session setup failed' });
             }
+            res.json({
+                success: true,
+                user: {
+                    username: user.username,
+                    role: user.role,
+                    name: user.name
+                }
+            });
         });
 
     } catch (err) {

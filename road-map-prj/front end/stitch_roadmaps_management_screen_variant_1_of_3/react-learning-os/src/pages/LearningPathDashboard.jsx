@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GoogleCalendarWidget from '../components/GoogleCalendarWidget';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function LearningPathDashboard() {
     const navigate = useNavigate();
@@ -72,7 +74,8 @@ export default function LearningPathDashboard() {
 
     const handlePathQuizSubmit = async () => {
         if (!pathQuiz || Object.keys(quizAnswers).length < pathQuiz.questions.length) {
-            alert("Please answer all questions before submitting.");
+            console.error("Please answer all questions before submitting.");
+            return;
             return;
         }
 
@@ -91,7 +94,7 @@ export default function LearningPathDashboard() {
             setEnrollmentStatus('completed');
         } catch (e) {
             console.error(e);
-            alert("Failed to submit quiz");
+            console.error("Failed to submit quiz");
         }
     };
 
@@ -151,7 +154,7 @@ export default function LearningPathDashboard() {
     if (loading) {
         return (
             <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 flex justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
             </main>
         );
     }

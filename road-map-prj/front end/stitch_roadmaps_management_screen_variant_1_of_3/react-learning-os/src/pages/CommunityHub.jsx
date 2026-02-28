@@ -52,7 +52,7 @@ export default function CommunityHub() {
     };
 
     const handleCommentSubmit = async (postId, content) => {
-        if (!user) return alert("Please sign in to comment.");
+        if (!user) { console.warn("Please sign in to comment."); return; }
         try {
             const res = await fetch(`http://localhost:5000/api/posts/${postId}/comment`, {
                 method: 'POST',
@@ -70,7 +70,7 @@ export default function CommunityHub() {
 
     const handlePostSubmit = async () => {
         if (!newPostContent.trim() && !attachmentFile) return;
-        if (!user) return alert("Please sign in to post.");
+        if (!user) { console.warn("Please sign in to post."); return; }
 
         setIsPosting(true);
         try {
@@ -109,11 +109,11 @@ export default function CommunityHub() {
                 fetchPosts(); // Refresh feed
             } else {
                 const errData = await res.json();
-                alert("Failed to post: " + errData.message);
+                console.error("Failed to post: " + errData.message);
             }
         } catch (err) {
             console.error(err);
-            alert("Error posting.");
+            console.error("Error posting.");
         } finally {
             setIsPosting(false);
         }
@@ -162,7 +162,7 @@ export default function CommunityHub() {
     };
 
     const handleVote = async (postId, type) => {
-        if (!user) return alert("Please sign in to vote.");
+        if (!user) { console.warn("Please sign in to vote."); return; }
         // Optimistic update could go here
         try {
             await fetch(`http://localhost:5000/api/posts/${postId}/vote`, {
@@ -177,7 +177,7 @@ export default function CommunityHub() {
     };
 
     const handleSave = async (postId) => {
-        if (!user) return alert("Please sign in to save.");
+        if (!user) { console.warn("Please sign in to save."); return; }
         const isSaved = user.savedPosts?.includes(postId);
         const endpoint = `http://localhost:5000/api/user/save-post/${postId}`;
         const method = isSaved ? 'DELETE' : 'POST';
@@ -188,14 +188,14 @@ export default function CommunityHub() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: user.username })
             });
-            alert(isSaved ? "Removed from saved." : "Saved to profile!");
+            console.log(isSaved ? "Removed from saved." : "Saved to profile!");
         } catch (err) {
             console.error(err);
         }
     };
 
     const handleCommentVote = async (postId, commentId, type) => {
-        if (!user) return alert("Please sign in to vote.");
+        if (!user) { console.warn("Please sign in to vote."); return; }
         try {
             await fetch(`http://localhost:5000/api/posts/${postId}/comment/${commentId}/vote`, {
                 method: 'PUT',
@@ -251,11 +251,11 @@ export default function CommunityHub() {
             } else {
                 const errData = await res.json();
                 console.error("Failed to save comment edit:", errData);
-                alert("Failed to save comment. Please try again.");
+                console.error("Failed to save comment. Please try again.");
             }
         } catch (err) {
             console.error("Error submitting comment edit:", err);
-            alert("Network error while saving comment.");
+            console.error("Network error while saving comment.");
         }
     };
 
@@ -282,7 +282,7 @@ export default function CommunityHub() {
                 // Show toast?
                 fetchPosts();
             } else {
-                alert("Failed to delete post");
+                console.error("Failed to delete post");
             }
         } catch (err) {
             console.error(err);
@@ -390,12 +390,12 @@ export default function CommunityHub() {
     // Quick Share Feedback
     const handleShare = (postId) => {
         navigator.clipboard.writeText(window.location.origin + `/community/${postId}`);
-        alert("Link copied to clipboard!");
+        console.log("Link copied to clipboard!");
     };
 
     const handleShareComment = (postId, commentId) => {
         navigator.clipboard.writeText(window.location.origin + `/community/${postId}#comment-${commentId}`);
-        alert("Comment link copied to clipboard!");
+        console.log("Comment link copied to clipboard!");
     };
 
     const handleCommentInput = (postId, value) => {

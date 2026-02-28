@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GoogleCalendarWidget from '../components/GoogleCalendarWidget';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function CommandCenterDashboard() {
     const navigate = useNavigate();
@@ -304,8 +306,15 @@ export default function CommandCenterDashboard() {
                         <div className="flex-1 z-10 flex flex-col justify-between">
                             <div>
                                 <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-3">Good Morning, {user?.name || 'Student'}.</h2>
-                                <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-8 max-w-md">
-                                    Your focus efficiency is up 12% this week. Keep the momentum going to unlock the next tier.
+                                <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-8 max-w-md flex flex-col gap-1">
+                                    <span>
+                                        You have <strong className="text-primary">{todos.filter(t => !t.completed).length} pending tasks</strong> on your plate right now.
+                                    </span>
+                                    <span>
+                                        {userData?.dailyLearning?.minutesToday > 0
+                                            ? "Your focus is building up today. Keep the momentum going!"
+                                            : "Ready to jump in? Let's start making progress today!"}
+                                    </span>
                                 </p>
                             </div>
                             <div className="grid grid-cols-3 gap-4 border-t border-slate-100 dark:border-slate-700 pt-6">
@@ -342,7 +351,7 @@ export default function CommandCenterDashboard() {
                         {/* CONTINUE LEARNING CARD - Dynamic with Fallback */}
                         <div className="lg:w-[400px] z-10">
                             <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-lg border border-slate-100 dark:border-slate-700 h-full flex flex-col">
-                                {userData?.lastPlayed ? (
+                                {userData?.lastPlayed?.lessonId ? (
                                     <>
                                         <div className="flex items-center justify-between mb-4">
                                             <span className="px-2.5 py-1 rounded bg-indigo-50 dark:bg-indigo-900/30 text-primary text-[10px] font-bold uppercase tracking-wide border border-indigo-100 dark:border-indigo-800">
@@ -730,7 +739,7 @@ export default function CommandCenterDashboard() {
 
                         {widgetLoading ? (
                             <div className="flex items-center justify-center py-8">
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+                                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                             </div>
                         ) : newsSnippet ? (
                             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">

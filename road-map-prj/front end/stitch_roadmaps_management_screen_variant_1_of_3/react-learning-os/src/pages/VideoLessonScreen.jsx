@@ -240,7 +240,7 @@ export default function VideoLessonScreen() {
     };
 
     const handleSaveNotes = async () => {
-        if (!user) return alert("Please log in to save notes.");
+        if (!user) { console.error("Please log in to save notes."); return; }
         setIsSavingNotes(true);
         try {
             const res = await fetch('http://localhost:5000/api/user/save-notes', {
@@ -256,7 +256,7 @@ export default function VideoLessonScreen() {
                 // Optionally show a save toast
                 console.log("Notes saved.");
             } else {
-                alert("Failed to save notes.");
+                console.error("Failed to save notes.");
             }
         } catch (err) {
             console.error("Failed to save notes", err);
@@ -266,7 +266,7 @@ export default function VideoLessonScreen() {
     };
 
     const handleDownloadNotes = (format) => {
-        if (!lessonNotes.trim()) return alert("Notes are empty.");
+        if (!lessonNotes.trim()) { console.error("Notes are empty."); return; }
         if (format === 'txt') {
             const blob = new Blob([lessonNotes], { type: 'text/plain' });
             const url = URL.createObjectURL(blob);

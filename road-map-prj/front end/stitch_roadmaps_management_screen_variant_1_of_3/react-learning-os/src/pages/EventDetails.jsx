@@ -245,13 +245,13 @@ export default function EventDetails() {
                 const updatedEvent = await res.json();
                 setEvent(updatedEvent);
                 setShowEditModal(false);
-                alert("Event updated successfully!");
+                console.log("Event updated successfully!");
             } else {
-                alert("Failed to update event");
+                console.error("Failed to update event");
             }
         } catch (error) {
             console.error("Error updating event:", error);
-            alert("Error updating event");
+            console.error("Error updating event");
         }
     };
     // ----------------------------

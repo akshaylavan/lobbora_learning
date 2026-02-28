@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import GoogleCalendarWidget from '../components/GoogleCalendarWidget';
+import logo from '../assets/Lobbora Logo .svg';
+
 
 export default function AdminDashboard() {
     const navigate = useNavigate();
@@ -506,7 +508,7 @@ export default function AdminDashboard() {
 
                         {widgetLoading ? (
                             <div className="flex items-center justify-center py-8">
-                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-500"></div>
+                                <img src={logo} alt="Loading..." className="h-16 w-16 animate-pulse" />
                             </div>
                         ) : newsSnippet ? (
                             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 transition-all hover:bg-slate-100 dark:hover:bg-slate-800">

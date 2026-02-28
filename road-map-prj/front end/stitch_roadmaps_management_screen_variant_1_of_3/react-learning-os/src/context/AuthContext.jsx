@@ -71,6 +71,7 @@ export const AuthProvider = ({ children }) => {
             const response = await fetch('http://localhost:5000/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify({ username, password, role })
             });
 
@@ -103,6 +104,7 @@ export const AuthProvider = ({ children }) => {
             const response = await fetch('http://localhost:5000/api/auth/signup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify({
                     username: details.username,
                     password: details.password,
@@ -130,7 +132,12 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const logout = () => {
+    const logout = async () => {
+        try {
+            await fetch('http://localhost:5000/api/auth/logout', { credentials: 'include' });
+        } catch (error) {
+            console.error('Logout API Error:', error);
+        }
         setUser(null);
         setIsAuthenticated(false);
         localStorage.removeItem('user');
